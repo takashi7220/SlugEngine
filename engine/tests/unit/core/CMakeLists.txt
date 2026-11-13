@@ -15,6 +15,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${TEST_APP_OUTPUT_DIR_PATH})
 add_executable(${PROJECT_NAME} ${COMPILE_TARGET_FILE_LIST})
 set_target_properties(${PROJECT_NAME} PROPERTIES FOLDER tests/unit/)
 
+target_include_directories(${PROJECT_NAME} PRIVATE ${SOURCE_ROOT_PATH})
 target_link_libraries(${PROJECT_NAME} PUBLIC core gtest_main)
 
 create_source_group(${SOURCE_ROOT_PATH})

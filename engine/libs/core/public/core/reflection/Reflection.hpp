@@ -11,7 +11,7 @@
 
 #include <type_traits>
 
-#if defined(__clang__)
+#if 0//defined(__clang__)
 #define SLUG_REFLECTION_ANNOTATE(...) \
         [[clang::annotate(__VA_ARGS__)]]
 #else
@@ -63,4 +63,6 @@ inline constexpr bool HasReflection = Reflectable<T>;
         SLUG_REFLECTION_ANNOTATE("reflection:external")   \
         static void GetReflectionMarker();                \
     };
+
+#define SLUG_GENERATE_REFLECTION(x)
 

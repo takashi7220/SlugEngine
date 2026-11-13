@@ -5,10 +5,10 @@
 #include "core/memory/ReferencePtr.hpp"
 #include "core/pattern/StaticRegistry.hpp"
 
-#define SLUG_COMMAND_ID(className) CommandID(SLUG_NAMEOF(className))
+#define SLUG_COMMAND_ID(className) slug::core::CommandID(SLUG_NAMEOF(className))
 
 #define SLUG_DECLARE_COMMAND(className)                                                       \
-    static CommandID GetStaticCommandID() {                                                   \
+    static slug::core::CommandID GetStaticCommandID() {                                       \
         return SLUG_COMMAND_ID(className);                                                    \
     }                                                                                         \
     static slug::core::ICommand* Create() {                                                   \

@@ -153,6 +153,22 @@ TEST(SObjectTest, TemplatedIsAMatchesTheDynamicTypeThroughTheBaseInterface)
     EXPECT_FALSE(base.IsA<OtherObject>());
 }
 
+TEST(SObjectTest, TemplatedIsAIsVisibleThroughDerivedInterfaces)
+{
+    const TestObject object;
+    const DerivedObject derived;
+    const TestObject& intermediateBase = derived;
+
+    EXPECT_TRUE(object.IsA<TestObject>());
+    EXPECT_FALSE(object.IsA<SObject>());
+    EXPECT_FALSE(object.IsA<DerivedObject>());
+    EXPECT_TRUE(derived.IsA<DerivedObject>());
+    EXPECT_FALSE(derived.IsA<TestObject>());
+    EXPECT_FALSE(derived.IsA<SObject>());
+    EXPECT_TRUE(intermediateBase.IsA<DerivedObject>());
+    EXPECT_FALSE(intermediateBase.IsA<TestObject>());
+}
+
 TEST(SObjectTest, BaseObjectHasOnlyItsOwnAncestorType)
 {
     const SObject object;

@@ -8,6 +8,7 @@
 #include "core/object/SObjectType.hpp"
 
 #define SLUG_DECLARE_SOBJECT_TYPEINFO(Class, BaseClass)                             \
+    using BaseClass::IsA;                                                         \
     static constexpr slug::core::SObjectTypeID GetStaticTypeID()                    \
     {                                                                               \
         return slug::core::GetSObjectTypeID<Class>();                               \

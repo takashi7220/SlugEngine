@@ -1,58 +1,10 @@
 #include <gtest/gtest.h>
 #include "core/reflection/Reflection.hpp"
-
-namespace slug::test::reflection
-{
-
-struct Vec2
-{
-    SLUG_DECLARE_REFLECTION(Vec2)
-
-    Vec2() = default;
-    Vec2(float _x, float _y) : x(_x), y(_y) {}
-
-    float x = 0.0f;
-    float y = 0.0f;
-};
-
-class Counter
-{
-public:
-    SLUG_DECLARE_REFLECTION(Counter)
-
-    Counter() = default;
-
-    int m_direct = 0;
-
-    int GetValue() const { return m_value; }
-    void SetValue(int v) { m_value = v; }
-    void Increment() { ++m_value; }
-    int IncrementAndGet() { return ++m_value; }
-
-private:
-    int m_value = 0;
-};
-
-class Animal
-{
-public:
-    SLUG_DECLARE_REFLECTION(Animal)
-
-    int m_legCount = 4;
-};
-
-class Dog : public Animal
-{
-public:
-    SLUG_DECLARE_REFLECTION(Dog)
-
-    int m_tailCount = 1;
-};
-
-}
+#include "reflection/Reflection.hpp"
 
 using namespace slug::test::reflection;
 
+#if 1
 SLUG_REGISTER_REFLECTION(int32_t, int32_t)
 {
     registry.RegisterType<int32_t>("int32_t");
@@ -101,8 +53,7 @@ SLUG_REGISTER_REFLECTION(slug::test::reflection::Dog, Dog)
         .constructor<>()
         .property("tailCount", &Dog::m_tailCount);
 }
-
-
+#endif
 
 namespace
 {

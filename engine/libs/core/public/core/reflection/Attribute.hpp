@@ -47,7 +47,7 @@ public:
         {
             if (attr->IsA<T>())
             {
-                return core::SObjectUtility::CheckedCast<T>(attr);
+                return core::SObjectUtility::CheckedCast<T>(attr.get());
             }
         }
         return nullptr;

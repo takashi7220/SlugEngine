@@ -30,3 +30,5 @@
 #define SLUG_COPY_DEFAULT(className) \
     className(const className&) = default; \
     className& operator=(const className&) = default;
+
+#define SLUG_CODE_GENERATE(x)
