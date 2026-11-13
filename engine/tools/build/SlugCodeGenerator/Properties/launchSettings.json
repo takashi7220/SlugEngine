@@ -2,7 +2,7 @@
   "profiles": {
     "SlugCodeGenerator": {
       "commandName": "Project",
-      "commandLineArgs": "-i C:\\Users\\NishihamaTakashi\\Desktop\\prog\\SlugEngine\\engine\\libs\r\n-o C:\\Users\\NishihamaTakashi\\Desktop\\prog\\SlugEngine\\engine\\tmp"
+      "commandLineArgs": "-i C:\\Users\\NishihamaTakashi\\Desktop\\prog\\SlugEngine\\engine\\tests\\unit\\core\r\n-o C:\\Users\\NishihamaTakashi\\Desktop\\prog\\SlugEngine\\engine\\tmp\r\n--include-dirs C:\\Users\\NishihamaTakashi\\Desktop\\prog\\SlugEngine\\engine\\libs"
     }
   }
 }

@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ClangSharp" Version="23.1.5" />
+    <PackageReference Include="CppAst" Version="0.26.0" />
   </ItemGroup>
 
   <ItemGroup>
