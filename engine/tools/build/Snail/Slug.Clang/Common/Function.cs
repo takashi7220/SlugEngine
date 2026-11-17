@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Snail.Clang.Common
+namespace Snail.Reflection.Common
 {
     public class Function : Declaration
     {
@@ -10,10 +10,22 @@ namespace Snail.Clang.Common
         {
             public string Type { get; set; } = string.Empty;
 
+            public string CanonicalType { get; set; } = string.Empty;
+
+            public string ValueType { get; set; } = string.Empty;
+
+            public bool IsMutableReference { get; set; }
+
+            public bool IsRValueReference { get; set; }
+
             public string? DefaultValue { get; set; }
         }
 
         public string ReturnType { get; set; } = string.Empty;
+
+        public string ReturnCanonicalType { get; set; } = string.Empty;
+
+        public string ReturnValueType { get; set; } = string.Empty;
 
         public List<Parameter> Parameters { get; set; } = new List<Parameter>();
 

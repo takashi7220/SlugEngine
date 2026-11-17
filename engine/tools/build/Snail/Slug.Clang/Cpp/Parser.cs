@@ -1,9 +1,9 @@
 using CppAst;
-using Snail.Clang.Common;
-using ReflectionAttribute = Snail.Clang.Common.Attribute;
-using ReflectionEnum = Snail.Clang.Common.Enum;
+using Snail.Reflection.Common;
+using ReflectionAttribute = Snail.Reflection.Common.Attribute;
+using ReflectionEnum = Snail.Reflection.Common.Enum;
 
-namespace Snail.Clang.Cpp
+namespace Snail.Reflection.Cpp
 {
     public enum ReturnCode
     {
@@ -131,6 +131,7 @@ namespace Snail.Clang.Cpp
                 BaseTypes = cppClass.BaseTypes.Select(baseType => new Class.BaseType
                 {
                     Type = GetTypeName(baseType.Type),
+                    ValueType = GetValueTypeName(baseType.Type),
                     Visibility = AnalyzeVisibility(baseType.Visibility),
                     IsVirtual = baseType.IsVirtual,
                 }).ToList(),
@@ -154,6 +155,10 @@ namespace Snail.Clang.Cpp
             return AnalyzeDeclaration(cppField, new Field
             {
                 Type = GetTypeName(cppField.Type),
+                ValueType = GetValueTypeName(cppField.Type),
+                IsReadOnly = IsConstType(cppField.Type.GetCanonicalType()),
+                IsReference = cppField.Type.GetCanonicalType() is CppReferenceType,
+                IsArray = cppField.Type.GetCanonicalType() is CppArrayType,
                 InitialValue = cppField.InitExpression?.ToString() ?? cppField.InitValue?.ToString(),
                 IsStatic = cppField.StorageQualifier == CppStorageQualifier.Static,
                 IsExtern = cppField.StorageQualifier == CppStorageQualifier.Extern,
@@ -178,10 +183,17 @@ namespace Snail.Clang.Cpp
             return AnalyzeDeclaration(cppFunction, new Function
             {
                 ReturnType = GetTypeName(cppFunction.ReturnType),
+                ReturnCanonicalType = GetTypeName(cppFunction.ReturnType?.GetCanonicalType()),
+                ReturnValueType = GetValueTypeName(cppFunction.ReturnType),
                 Parameters = cppFunction.Parameters.Select(parameter => AnalyzeDeclaration(parameter,
                     new Function.Parameter
                     {
                         Type = GetTypeName(parameter.Type),
+                        CanonicalType = GetTypeName(parameter.Type.GetCanonicalType()),
+                        ValueType = GetValueTypeName(parameter.Type),
+                        IsMutableReference = parameter.Type.GetCanonicalType() is CppReferenceType referenceType &&
+                            !IsConstType(referenceType.ElementType.GetCanonicalType()),
+                        IsRValueReference = GetTypeName(parameter.Type).TrimEnd().EndsWith("&&", StringComparison.Ordinal),
                         DefaultValue = parameter.InitExpression?.ToString() ?? parameter.InitValue?.ToString(),
                     })).ToList(),
                 TemplateParameters = cppFunction.TemplateParameters
@@ -331,6 +343,29 @@ namespace Snail.Clang.Cpp
                 default:
                     return $"{cppType.FullName}{declarator}";
             }
+        }
+
+        private static bool IsConstType(CppType cppType)
+        {
+            while (cppType is CppQualifiedType qualifiedType)
+            {
+                if (qualifiedType.Qualifier == CppTypeQualifier.Const)
+                {
+                    return true;
+                }
+                cppType = qualifiedType.ElementType;
+            }
+            return false;
+        }
+
+        private static string GetValueTypeName(CppType? cppType)
+        {
+            cppType = cppType?.GetCanonicalType();
+            while (cppType is CppQualifiedType or CppReferenceType)
+            {
+                cppType = ((CppTypeWithElementType)cppType).ElementType.GetCanonicalType();
+            }
+            return GetTypeName(cppType);
         }
 
         private static string GetIndirectTypeName(CppType elementType, string indirection, string declarator)

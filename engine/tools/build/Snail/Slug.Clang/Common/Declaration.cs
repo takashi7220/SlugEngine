@@ -1,4 +1,4 @@
-namespace Snail.Clang.Common
+namespace Snail.Reflection.Common
 {
     public enum Visibility
     {

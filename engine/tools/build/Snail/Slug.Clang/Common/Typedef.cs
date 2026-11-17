@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Snail.Clang.Common
+namespace Snail.Reflection.Common
 {
     public class Typedef : Declaration
     {

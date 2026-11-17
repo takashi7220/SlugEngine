@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Snail.Clang.Common
+namespace Snail.Reflection.Common
 {
     public enum ClassKind
     {
@@ -16,6 +16,8 @@ namespace Snail.Clang.Common
         public class BaseType
         {
             public string Type { get; set; } = string.Empty;
+
+            public string ValueType { get; set; } = string.Empty;
 
             public Visibility Visibility { get; set; } = Visibility.Default;
 

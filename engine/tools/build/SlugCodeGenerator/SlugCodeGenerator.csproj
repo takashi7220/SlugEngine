@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Snail\Slug.Clang\Snail.Clang.csproj" />
+    <ProjectReference Include="..\Snail\Slug.Clang\Snail.Reflection.csproj" />
   </ItemGroup>
 
 </Project>
