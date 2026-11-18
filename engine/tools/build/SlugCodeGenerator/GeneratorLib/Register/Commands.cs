@@ -4,7 +4,7 @@ using System.Text;
 
 using CommandLine;
 
-namespace SlugCodeGenerator.Register
+namespace Generator.GeneratorLib.Register
 {
     internal class Commands : IRegister
     {

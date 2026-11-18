@@ -1,4 +1,4 @@
-using SlugCodeGenerator;
+using Generator.GeneratorLib;
 using Snail.Reflection.Cpp;
 
 internal static class Program
@@ -38,16 +38,6 @@ internal static class Program
             parserArgs.Arguments.Add("-DSLUG_USE_STL");
             parserArgs.SourceFiles.AddRange(files);
             var parseResult = Parser.Parse(parserArgs);
-            var result = ReflectionGenerator.Generate(parseResult, options.Output);
-            foreach (var message in result.Messages)
-            {
-                Console.Error.WriteLine(message);
-            }
-            if (result.ReturnCode != ReturnCode.Success)
-            {
-                return 1;
-            }
-            Console.WriteLine($"Generated {result.TypeCount} reflection types: {result.OutputFile}");
             return 0;
         }
         catch (Exception exception)

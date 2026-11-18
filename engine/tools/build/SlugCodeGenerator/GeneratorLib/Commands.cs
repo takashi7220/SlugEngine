@@ -4,9 +4,9 @@ using System.Text;
 
 using CommandLine;
 
-namespace SlugCodeGenerator
+namespace Generator.GeneratorLib
 {
-    internal class CommandsOptions : Snail.Core.Commands.ICommandOptions
+    public class CommandsOptions : Snail.Core.Commands.ICommandOptions
     {
         [Option(shortName: 'i', longName: "input-dir", Required = true, HelpText = "Directory containing input headers.")]
         public string InputDir { get; set; } = string.Empty;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace SlugCodeGenerator.Register
+namespace Generator.GeneratorLib.Register
 {
     internal class Components : IRegister
     {
