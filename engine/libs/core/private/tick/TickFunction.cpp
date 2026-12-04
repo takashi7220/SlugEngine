@@ -37,12 +37,12 @@ void TickFunction::AddDependency(TickFunction* function)
     }
 }
 
-void TickFunction::DeleteDependency(RuntimeID id)
+void TickFunction::DeleteDependency(RuntimeID _id)
 {
     auto itr = dependents.begin();
     while (itr != dependents.end())
     {
-        if ((*itr)->id == id)
+        if ((*itr)->id == _id)
         {
             (*itr)->parent = nullptr;
             itr = dependents.erase(itr);
@@ -55,11 +55,11 @@ void TickFunction::DeleteDependency(RuntimeID id)
     }
 }
 
-bool TickFunction::HasDependency(RuntimeID id)
+bool TickFunction::HasDependency(RuntimeID _id)
 {
     for (auto& itr : dependents)
     {
-        if (itr->id == id)
+        if (itr->id == _id)
         {
             return true;
         }

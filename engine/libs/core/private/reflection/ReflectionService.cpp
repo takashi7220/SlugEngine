@@ -8,6 +8,7 @@ ReflectionRegistry* ReflectionService::m_staticRegistryPtr = nullptr;
 
 ReflectionService::ReflectionService()
 {
+    RegisterBuiltinTypes();
     m_staticRegistryPtr = &m_registry;
     ReflectionUtility::RegisterAllReflection(*this);
 }

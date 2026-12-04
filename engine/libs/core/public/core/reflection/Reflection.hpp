@@ -3,6 +3,7 @@
 #include "core/reflection/ReflectionService.hpp"
 #include "core/reflection/Type.hpp"
 #include "core/reflection/TypeRegister.hpp"
+#include "core/reflection/ReflectionDefine.hpp"
 #include <type_traits>
 #include <concepts>
 

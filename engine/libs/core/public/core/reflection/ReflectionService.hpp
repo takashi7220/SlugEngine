@@ -15,26 +15,27 @@ public:
     ReflectionRegistry& GetRegistry();
     static ReflectionRegistry* GetStaticRegistry();
 private:
+    void RegisterBuiltinTypes();
+
     ReflectionRegistry m_registry;
     static ReflectionRegistry* m_staticRegistryPtr;
 };
 using ReflectionServicePtr = core::TReferencePtr<ReflectionService>;
 }
 
-#define SLUG_REGISTER_REFLECTION(T, Name)                                                                       \
-    template<>                                                                                                  \
-    struct slug::core::TypeResolver<T>                                                                          \
-    {                                                                                                           \
-        static const slug::core::Type& Get()                                                                    \
-        {                                                                                                       \
-            const slug::core::Type* t = slug::core::ReflectionService::GetStaticRegistry()->FindType(#Name);    \
-            if (!t)                                                                                             \
-            {                                                                                                   \
-                SLUG_THROW_EXCEPTION("Type not registered: " #Name);                                            \
-            }                                                                                                   \
-            return *t;                                                                                          \
-        }                                                                                                       \
-    };                                                                                                          \
+#define SLUG_DEFINE_REFLECTION_TYPE_RESOLVER(T, NameLiteral)                                                       \
+    const slug::core::Type& ResolveType(slug::core::TypeTag<T>)                                                    \
+    {                                                                                                              \
+        const slug::core::Type* type = slug::core::ReflectionService::GetStaticRegistry()->FindType(NameLiteral);  \
+        if (!type)                                                                                                 \
+        {                                                                                                          \
+            SLUG_THROW_EXCEPTION("Type not registered: " NameLiteral);                                             \
+        }                                                                                                          \
+        return *type;                                                                                              \
+    }
+
+#define SLUG_REGISTER_REFLECTION(T, Name)                                                                      \
+    SLUG_DEFINE_REFLECTION_TYPE_RESOLVER(T, #Name)                                                              \
     static void RegisterReflectionInfo_##Name(slug::core::ReflectionRegistry& registry);                        \
     static slug::core::ReflectionUtility::Factory g_reflectionRegistry_##Name                                   \
     {                                                                                                           \

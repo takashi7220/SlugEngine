@@ -2,18 +2,9 @@
 #include "core/reflection/Reflection.hpp"
 #include "reflection/Reflection.hpp"
 
-using namespace slug::test::reflection;
 
-#if 1
-SLUG_REGISTER_REFLECTION(int32_t, int32_t)
+namespace slug::test::reflection
 {
-    registry.RegisterType<int32_t>("int32_t");
-}
-
-SLUG_REGISTER_REFLECTION(float, float)
-{
-    registry.RegisterType<float>("float");
-}
 
 SLUG_REGISTER_REFLECTION(slug::test::reflection::Vec2, Vec2)
 {
@@ -53,7 +44,7 @@ SLUG_REGISTER_REFLECTION(slug::test::reflection::Dog, Dog)
         .constructor<>()
         .property("tailCount", &Dog::m_tailCount);
 }
-#endif
+}
 
 namespace
 {

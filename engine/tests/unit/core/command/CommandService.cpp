@@ -24,6 +24,9 @@ TReferencePtr<CommandService> MakeCommandService()
 
 }
 
+SLUG_REGISTER_COMMAND(TestCommandA)
+SLUG_REGISTER_COMMAND(TestCommandB)
+
 // -------------------------------------------------------------------
 // 自動登録
 // -------------------------------------------------------------------
