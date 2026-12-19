@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: "0 18 * * *" # 日本時間 3:00
   workflow_dispatch:
+    inputs:
+      base:
+        description: 変更の比較元のコミット。指定するとプルリクエストと同じ内容、空なら夜間と同じ内容を実行する
+        required: false
 
 permissions:
   contents: read
@@ -18,10 +22,10 @@ concurrency:
 jobs:
   pull-request:
     # 外部の人が送ったプルリクエストは、物理PCで実行しない
+    # AIのプッシュでは pull_request が起きないため、github_agent.py が base を指定して起動する
     if: >-
       vars.SLUG_CI_ENABLED == 'true' &&
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      (inputs.base || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, Windows, slug-engine]
     timeout-minutes: 60
     steps:
@@ -30,10 +34,12 @@ jobs:
           fetch-depth: 0
           clean: false # ビルド済みの外部ライブラリと差分ビルドの成果物を残す
       - shell: cmd
-        run: engine\ci\ci.bat pr --base ${{ github.event.pull_request.base.sha }}
+        env:
+          BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+        run: engine\ci\ci.bat pr --base "%BASE%"
 
   nightly:
-    if: vars.SLUG_CI_ENABLED == 'true' && github.event_name != 'pull_request'
+    if: vars.SLUG_CI_ENABLED == 'true' && github.event_name != 'pull_request' && !inputs.base
     runs-on: [self-hosted, Windows, slug-engine]
     timeout-minutes: 180
     steps:

@@ -215,17 +215,31 @@ def prepare_branch(branch, default):
     git("clean", "-fdq")
 
 
+def start_ci(api, branch, base):
+    """プルリクエストの CI を起動し、返信に書く行を返す。
+
+    GITHUB_TOKEN のプッシュとプルリクエストの作成では、ワークフローが自動で動かない（workflow_dispatch は動く）。
+    """
+    commit_id = git("merge-base", "origin/" + base, "HEAD").strip()
+    try:
+        api.call("POST", "/actions/workflows/ci.yml/dispatches", {"ref": branch, "inputs": {"base": commit_id}})
+    except urllib.error.URLError as error:
+        return "CI を起動できませんでした（%s）。プルリクエストを閉じて開き直すと動きます。" % (
+            getattr(error, "code", None) or type(error).__name__)
+    return "CI を起動しました。"
+
+
 def open_pull_request(api, repository, branch, default, number, is_pr, answer, passed):
-    """必要ならプルリクエストを作り、返信に書く行を返す。"""
+    """必要ならプルリクエストを作る。(返信に書く行, プルリクエストがあるか) を返す。"""
     if is_pr:
-        return "このプルリクエストのブランチ `%s` にプッシュしました。" % branch
+        return "このプルリクエストのブランチ `%s` にプッシュしました。" % branch, True
     owner = repository.split("/")[0]
     existing = api.call("GET", "/pulls?state=open&head=%s:%s" % (owner, branch))
     if existing:
-        return "プルリクエスト：#%d" % existing[0]["number"]
+        return "プルリクエスト：#%d" % existing[0]["number"], True
     link = "https://github.com/%s/compare/%s...%s?expand=1" % (repository, default, branch)
     if not answer["create_pull_request"]:
-        return "ブランチ：`%s`（[プルリクエストを作る](%s)）" % (branch, link)
+        return "ブランチ：`%s`（[プルリクエストを作る](%s)）" % (branch, link), False
     body = "%s\n\nCloses #%d\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)" % (
         answer["pr_body"].strip(), number)
     try:
@@ -233,8 +247,9 @@ def open_pull_request(api, repository, branch, default, number, is_pr, answer, p
             "title": answer["pr_title"].strip() or "#%d の対応" % number, "body": body,
             "head": branch, "base": default, "draft": not passed})
     except urllib.error.HTTPError as error:
-        return "プルリクエストを作れませんでした（HTTP %d。リポジトリの設定を確認）。[手で作る](%s)" % (error.code, link)
-    return "プルリクエスト：#%d%s" % (created["number"], "" if passed else "（ビルドかテストが失敗したため、下書き）")
+        return "プルリクエストを作れませんでした（HTTP %d。リポジトリの設定を確認）。[手で作る](%s)" % (error.code, link), False
+    return "プルリクエスト：#%d%s" % (
+        created["number"], "" if passed else "（ビルドかテストが失敗したため、下書き）"), True
 
 
 def work(event, api, repository, token):
@@ -245,11 +260,11 @@ def work(event, api, repository, token):
     number = target["number"]
     is_pr = "pull_request" in event or "pull_request" in target
 
-    branch = "claude/issue-%d" % number
+    branch, base = "claude/issue-%d" % number, default
     comments = api.list("/issues/%d/comments" % number)
     if is_pr:
         pull = api.call("GET", "/pulls/%d" % number)
-        branch = pull["head"]["ref"]
+        branch, base = pull["head"]["ref"], pull["base"]["ref"]
         if (pull["head"]["repo"] or {}).get("full_name") != repository or branch == default or pull["state"] != "open":
             raise AgentError("このリポジトリのブランチから作られた、開いているプルリクエストだけを扱える。")
         comments += api.list("/pulls/%d/comments" % number)
@@ -275,7 +290,9 @@ def work(event, api, repository, token):
     if paths:
         commit(paths, answer["commit_message"].strip() or "#%d の対応" % number)
         push(repository, branch, token)
-    place = open_pull_request(api, repository, branch, default, number, is_pr, answer, passed)
+    place, has_pull_request = open_pull_request(api, repository, branch, default, number, is_pr, answer, passed)
+    if has_pull_request:
+        place += "\n" + start_ci(api, branch, base)
     return "%s\n\n---\n%s\n\n%s" % (reply, place, format_check(passed, log))
 
 
