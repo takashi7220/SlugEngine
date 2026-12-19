@@ -184,3 +184,64 @@ TEST(Quaternion, DISABLED_GetMatrix4x4_RotatesVector)
     auto r = M * z; // 期待： (1,0,0,1)
     EXPECT_TRUE(Vec4Near(r, Vector4(1, 0, 0, 1), static_cast<ValueType>(1e-4)));
 }
+
+// -------------------- FromMatrix 往復テスト --------------------
+
+namespace
+{
+
+// q と -q は同じ回転を表すため、どちらかに一致すれば正しい
+inline ::testing::AssertionResult QuatNearUpToSign(
+    const Quaternion& actual, const Quaternion& expected, ValueType eps = static_cast<ValueType>(1e-4))
+{
+    auto pos = Vec4Near(actual.GetVector4(), expected.GetVector4(), eps);
+    if (pos) return pos;
+    Vector4 neg(-expected.x, -expected.y, -expected.z, -expected.w);
+    return Vec4Near(actual.GetVector4(), neg, eps);
+}
+
+} // namespace
+
+// 分岐1: trace > 0 ― 一般の小角回転（20, -10, 30）
+TEST(Quaternion, FromMatrix_RoundTrip_TraceBranch)
+{
+    Quaternion q;
+    q.SetEulerXYZ(Vector3(20.0f, -10.0f, 30.0f));
+    const Quaternion result = Quaternion::FromMatrix(q.GetMatrix4x4());
+    EXPECT_TRUE(QuatNearUpToSign(result, q));
+}
+
+// 分岐2: R00 最大 ― X 軸 180° 回転 (q.x が最大)
+TEST(Quaternion, FromMatrix_RoundTrip_X180Branch)
+{
+    Quaternion q(1.0f, 0.0f, 0.0f, 0.0f); // 180° around X
+    const Quaternion result = Quaternion::FromMatrix(q.GetMatrix4x4());
+    EXPECT_TRUE(QuatNearUpToSign(result, q));
+}
+
+// 分岐3: R11 最大 ― Y 軸 180° 回転 (q.y が最大)
+TEST(Quaternion, FromMatrix_RoundTrip_Y180Branch)
+{
+    Quaternion q(0.0f, 1.0f, 0.0f, 0.0f); // 180° around Y
+    const Quaternion result = Quaternion::FromMatrix(q.GetMatrix4x4());
+    EXPECT_TRUE(QuatNearUpToSign(result, q));
+}
+
+// 分岐4: R22 最大 ― Z 軸 180° 回転 (q.z が最大)
+TEST(Quaternion, FromMatrix_RoundTrip_Z180Branch)
+{
+    Quaternion q(0.0f, 0.0f, 1.0f, 0.0f); // 180° around Z
+    const Quaternion result = Quaternion::FromMatrix(q.GetMatrix4x4());
+    EXPECT_TRUE(QuatNearUpToSign(result, q));
+}
+
+// 拡縮を含む行列でも正しく回転を取り出せる
+TEST(Quaternion, FromMatrix_WithUniformScale)
+{
+    Quaternion q;
+    q.SetEulerXYZ(Vector3(20.0f, -10.0f, 30.0f));
+    // 一様な2倍の拡縮
+    const Matrix4x4 scaled = q.GetMatrix4x4() * 2.0f;
+    const Quaternion result = Quaternion::FromMatrix(scaled);
+    EXPECT_TRUE(QuatNearUpToSign(result, q));
+}
