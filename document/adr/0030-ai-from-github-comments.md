@@ -1,7 +1,7 @@
 ---
 id: "0030"
 title: GitHub のコメントからAIに作業を頼めるようにする
-status: proposed
+status: accepted
 date: 2026-12-20
 category: technology
 tags: [ai, harness, ci, autonomy]
