@@ -208,7 +208,7 @@ struct alignas(16) Matrix4x4
 
     Vector3 GetTranslate() const
     {
-        return Vector3(m[3], m[7], m[11]);
+        return Vector3(m[12], m[13], m[14]);
     }
 };
 
