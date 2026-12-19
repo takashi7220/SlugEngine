@@ -75,7 +75,7 @@ struct Vector2
 
     Vector2 operator+(ValueType v0) const
     {
-        return Vector2(x + v0, y * v0);
+        return Vector2(x + v0, y + v0);
     }
 
     Vector2 operator-(ValueType v0) const
