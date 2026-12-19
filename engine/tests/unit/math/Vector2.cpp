@@ -117,3 +117,148 @@ TEST(Vector2_Normalize, Idempotency_Check)
     EXPECT_NEAR(static_cast<double>(n1.x), static_cast<double>(n2.x), kTol<double>());
     EXPECT_NEAR(static_cast<double>(n1.y), static_cast<double>(n2.y), kTol<double>());
 }
+
+// Vector2 と Vector2 の四則演算
+TEST(Vector2_Arithmetic, VectorAdd)
+{
+    Vector2 a(static_cast<ValueType>(1), static_cast<ValueType>(2));
+    Vector2 b(static_cast<ValueType>(3), static_cast<ValueType>(4));
+    Vector2 r = a + b;
+    EXPECT_NEAR(static_cast<double>(r.x), 4.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), 6.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, VectorSub)
+{
+    Vector2 a(static_cast<ValueType>(5), static_cast<ValueType>(7));
+    Vector2 b(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    Vector2 r = a - b;
+    EXPECT_NEAR(static_cast<double>(r.x), 3.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), 4.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, VectorMul)
+{
+    Vector2 a(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    Vector2 b(static_cast<ValueType>(4), static_cast<ValueType>(5));
+    Vector2 r = a * b;
+    EXPECT_NEAR(static_cast<double>(r.x), 8.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), 15.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, VectorDiv)
+{
+    Vector2 a(static_cast<ValueType>(6), static_cast<ValueType>(8));
+    Vector2 b(static_cast<ValueType>(2), static_cast<ValueType>(4));
+    Vector2 r = a / b;
+    EXPECT_NEAR(static_cast<double>(r.x), 3.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), 2.0, kTol<double>());
+}
+
+// Vector2 とスカラーの四則演算（issue #6: operator+(ValueType) の y が乗算になっていた不具合を含む）
+TEST(Vector2_Arithmetic, ScalarAdd)
+{
+    Vector2 a(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    Vector2 r = a + static_cast<ValueType>(10);
+    EXPECT_NEAR(static_cast<double>(r.x), 12.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), 13.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, ScalarSub)
+{
+    Vector2 a(static_cast<ValueType>(5), static_cast<ValueType>(8));
+    Vector2 r = a - static_cast<ValueType>(3);
+    EXPECT_NEAR(static_cast<double>(r.x), 2.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), 5.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, ScalarMul)
+{
+    Vector2 a(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    Vector2 r = a * static_cast<ValueType>(4);
+    EXPECT_NEAR(static_cast<double>(r.x), 8.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), 12.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, ScalarDiv)
+{
+    Vector2 a(static_cast<ValueType>(6), static_cast<ValueType>(9));
+    Vector2 r = a / static_cast<ValueType>(3);
+    EXPECT_NEAR(static_cast<double>(r.x), 2.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), 3.0, kTol<double>());
+}
+
+// 複合代入演算子（operator+= との一致確認）
+TEST(Vector2_Arithmetic, ScalarAddMatchesCompoundAssign)
+{
+    Vector2 a(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    Vector2 b(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    Vector2 r = a + static_cast<ValueType>(10);
+    b += static_cast<ValueType>(10);
+    EXPECT_NEAR(static_cast<double>(r.x), static_cast<double>(b.x), kTol<double>());
+    EXPECT_NEAR(static_cast<double>(r.y), static_cast<double>(b.y), kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, VectorCompoundAdd)
+{
+    Vector2 a(static_cast<ValueType>(1), static_cast<ValueType>(2));
+    a += Vector2(static_cast<ValueType>(3), static_cast<ValueType>(4));
+    EXPECT_NEAR(static_cast<double>(a.x), 4.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(a.y), 6.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, VectorCompoundSub)
+{
+    Vector2 a(static_cast<ValueType>(5), static_cast<ValueType>(7));
+    a -= Vector2(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    EXPECT_NEAR(static_cast<double>(a.x), 3.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(a.y), 4.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, VectorCompoundMul)
+{
+    Vector2 a(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    a *= Vector2(static_cast<ValueType>(4), static_cast<ValueType>(5));
+    EXPECT_NEAR(static_cast<double>(a.x), 8.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(a.y), 15.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, VectorCompoundDiv)
+{
+    Vector2 a(static_cast<ValueType>(6), static_cast<ValueType>(8));
+    a /= Vector2(static_cast<ValueType>(2), static_cast<ValueType>(4));
+    EXPECT_NEAR(static_cast<double>(a.x), 3.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(a.y), 2.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, ScalarCompoundAdd)
+{
+    Vector2 a(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    a += static_cast<ValueType>(10);
+    EXPECT_NEAR(static_cast<double>(a.x), 12.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(a.y), 13.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, ScalarCompoundSub)
+{
+    Vector2 a(static_cast<ValueType>(5), static_cast<ValueType>(8));
+    a -= static_cast<ValueType>(3);
+    EXPECT_NEAR(static_cast<double>(a.x), 2.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(a.y), 5.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, ScalarCompoundMul)
+{
+    Vector2 a(static_cast<ValueType>(2), static_cast<ValueType>(3));
+    a *= static_cast<ValueType>(4);
+    EXPECT_NEAR(static_cast<double>(a.x), 8.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(a.y), 12.0, kTol<double>());
+}
+
+TEST(Vector2_Arithmetic, ScalarCompoundDiv)
+{
+    Vector2 a(static_cast<ValueType>(6), static_cast<ValueType>(9));
+    a /= static_cast<ValueType>(3);
+    EXPECT_NEAR(static_cast<double>(a.x), 2.0, kTol<double>());
+    EXPECT_NEAR(static_cast<double>(a.y), 3.0, kTol<double>());
+}
