@@ -134,9 +134,9 @@ struct Quaternion
     void SetEulerXYZ(const Vector3& euler, bool degree = true)
     {
         Quaternion qx, qy, qz;
-        qx.InitializeEulerX(euler.x);
-        qy.InitializeEulerY(euler.y);
-        qz.InitializeEulerZ(euler.z);
+        qx.InitializeEulerX(euler.x, degree);
+        qy.InitializeEulerY(euler.y, degree);
+        qz.InitializeEulerZ(euler.z, degree);
         *this = qz * qy * qx;
     }
 
