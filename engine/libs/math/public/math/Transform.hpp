@@ -13,7 +13,7 @@ struct Transform
 
     Vector3 rotation;
 
-    Vector3 scale;
+    Vector3 scale { 1.0f, 1.0f, 1.0f };
 
     void SetWorldPosition(const Matrix4x4& parent, const math::Vector3& value)
     {
@@ -86,9 +86,9 @@ struct Transform
     static Matrix4x4 ToTranslateMatrix(const Vector3& value)
     {
         Matrix4x4 ret = Matrix4x4::Identity();
-        ret.at(3, 0) = value.x;
-        ret.at(3, 1) = value.x;
-        ret.at(3, 2) = value.x;
+        ret.at(0, 3) = value.x;
+        ret.at(1, 3) = value.y;
+        ret.at(2, 3) = value.z;
         return ret;
     }
 
@@ -102,8 +102,8 @@ struct Transform
     {
         Matrix4x4 ret = Matrix4x4::Identity();
         ret.at(0, 0) = value.x;
-        ret.at(1, 1) = value.x;
-        ret.at(2, 2) = value.x;
+        ret.at(1, 1) = value.y;
+        ret.at(2, 2) = value.z;
         return ret;
     }
 
