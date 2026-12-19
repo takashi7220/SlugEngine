@@ -4,8 +4,10 @@
 #include "math/MatrixBase.hpp"
 #include "math/Vector4.hpp"
 #include "math/Matrix4x4.hpp" // 実際のパスに合わせて
+#include "math/Quaternion.hpp"
 
 using slug::math::Matrix4x4;
+using slug::math::Quaternion;
 using slug::math::Vector4;
 using slug::math::ValueType;
 
@@ -435,4 +437,78 @@ TEST(Matrix4x4, AtAccessorMutatesCorrectElement)
     m.at(3, 2) = ValueType(42); // row=3, col=2 → index = 2*4 + 3 = 11
     ExpectNearT<ValueType>(m.m[11], ValueType(42));
     ExpectNearT<ValueType>(m.at(3, 2), ValueType(42));
+}
+
+// Z 軸 90 度の回転行列（行列式 1）：ピボット選択なしだと Zero を返す不具合の再現
+TEST(Matrix4x4, InverseRotationZAxis90)
+{
+    // Z 軸 90 度回転
+    // [ 0 -1  0  0 ]
+    // [ 1  0  0  0 ]
+    // [ 0  0  1  0 ]
+    // [ 0  0  0  1 ]
+    Matrix4x4 R({ { ValueType(0), ValueType(-1), ValueType(0), ValueType(0) },
+        { ValueType(1), ValueType(0), ValueType(0), ValueType(0) },
+        { ValueType(0), ValueType(0), ValueType(1), ValueType(0) },
+        { ValueType(0), ValueType(0), ValueType(0), ValueType(1) } });
+
+    Matrix4x4 Rinv = R.Inverse();
+
+    EXPECT_FALSE(Rinv == Matrix4x4::Zero());
+    ExpectMatNear(R * Rinv, Matrix4x4::Identity(), 1e-5);
+    ExpectMatNear(Rinv * R, Matrix4x4::Identity(), 1e-5);
+}
+
+// 無限遠の reversed-Z 射影行列（行列式 ≠ 0）：ピボット選択なしだと Zero を返す不具合の再現
+TEST(Matrix4x4, InverseInfiniteReversedZProjection)
+{
+    // fovY=90°, aspect=1, near=0.1 の infinite reversed-Z
+    // [ 1  0  0    0  ]
+    // [ 0  1  0    0  ]
+    // [ 0  0  0  0.1  ]
+    // [ 0  0 -1    0  ]
+    Matrix4x4 P({ { ValueType(1), ValueType(0), ValueType(0), ValueType(0) },
+        { ValueType(0), ValueType(1), ValueType(0), ValueType(0) },
+        { ValueType(0), ValueType(0), ValueType(0), ValueType(0.1f) },
+        { ValueType(0), ValueType(0), ValueType(-1), ValueType(0) } });
+
+    Matrix4x4 Pinv = P.Inverse();
+
+    EXPECT_FALSE(Pinv == Matrix4x4::Zero());
+    ExpectMatNear(P * Pinv, Matrix4x4::Identity(), 1e-5);
+    ExpectMatNear(Pinv * P, Matrix4x4::Identity(), 1e-5);
+}
+
+// クォータニオンから作った Z 軸 90 度の行列：Inverse が正しいことの確認
+TEST(Matrix4x4, InverseFromQuaternionZAxis90)
+{
+    Quaternion q;
+    q.InitializeEulerZ(90.0f);
+    Matrix4x4 M = q.GetMatrix4x4();
+
+    Matrix4x4 Minv = M.Inverse();
+
+    EXPECT_FALSE(Minv == Matrix4x4::Zero());
+    ExpectMatNear(Minv * M, Matrix4x4::Identity(), 1e-5);
+    ExpectMatNear(M * Minv, Matrix4x4::Identity(), 1e-5);
+}
+
+// 一般的なビュー行列（並進 + 回転）の逆行列
+TEST(Matrix4x4, InverseViewMatrix)
+{
+    // カメラ位置 (3, 2, 5)、Z 軸 45 度回転を含むビュー行列
+    const float c = 0.70710678f; // cos(45°)
+    const float s = 0.70710678f; // sin(45°)
+
+    // 回転 * 並進逆変換（列優先）
+    Matrix4x4 V({ { ValueType(c), ValueType(s), ValueType(0), ValueType(0) },
+        { ValueType(-s), ValueType(c), ValueType(0), ValueType(0) },
+        { ValueType(0), ValueType(0), ValueType(1), ValueType(0) },
+        { ValueType(-3 * c - 2 * (-s)), ValueType(-3 * s - 2 * c), ValueType(-5), ValueType(1) } });
+
+    Matrix4x4 Vinv = V.Inverse();
+
+    EXPECT_FALSE(Vinv == Matrix4x4::Zero());
+    ExpectMatNear(V * Vinv, Matrix4x4::Identity(), 1e-4);
+    ExpectMatNear(Vinv * V, Matrix4x4::Identity(), 1e-4);
 }

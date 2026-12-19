@@ -197,14 +197,34 @@ inline void EliminateRow(SimdVector a[4], SimdVector inv[4])
 template<int32_t Pivot>
 inline bool PivotStep(SimdVector a[4], SimdVector inv[4])
 {
-    const float diag = GetLane<Pivot>(a[Pivot]);
+    int32_t maxRow = Pivot;
+    float maxVal = math::TAbs(GetLane<Pivot>(a[Pivot]));
+    for (int32_t r = Pivot + 1; r < 4; ++r)
+    {
+        const float val = math::TAbs(GetLane<Pivot>(a[r]));
+        if (val > maxVal)
+        {
+            maxVal = val;
+            maxRow = r;
+        }
+    }
 
-    if (math::TAbs(diag) < 1.0e-8f)
+    if (maxVal < 1.0e-8f)
     {
         return false;
     }
 
-    const SimdVector invDiag = _mm_set1_ps(1.0f / diag);
+    if (maxRow != Pivot)
+    {
+        const SimdVector tmpA = a[Pivot];
+        a[Pivot] = a[maxRow];
+        a[maxRow] = tmpA;
+        const SimdVector tmpInv = inv[Pivot];
+        inv[Pivot] = inv[maxRow];
+        inv[maxRow] = tmpInv;
+    }
+
+    const SimdVector invDiag = _mm_set1_ps(1.0f / GetLane<Pivot>(a[Pivot]));
 
     a[Pivot] = _mm_mul_ps(a[Pivot], invDiag);
     inv[Pivot] = _mm_mul_ps(inv[Pivot], invDiag);
