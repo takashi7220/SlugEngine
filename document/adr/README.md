@@ -111,3 +111,4 @@ superseded_by: "0020"      # 置換のときだけ書く
 | [0028](0028-harness-checks-in-python.md) | ハーネスのスクリプトを Python で書き、既存の違反は記録して新しい違反だけを止める | technology | harness, ci, tooling, static-analysis | accepted |
 | [0029](0029-measure-ai-work.md) | AIの精度を、評価タスクセットと手動の記録で測る | operation | ai, harness | accepted |
 | [0030](0030-ai-from-github-comments.md) | GitHub のコメントからAIに作業を頼めるようにする | technology | ai, harness, ci, autonomy | accepted |
+| [0031](0031-auto-merge-simple-bug-fixes.md) | 条件を満たす不具合の修正だけを、自動で取り込む | technology | ai, harness, ci, autonomy | accepted |

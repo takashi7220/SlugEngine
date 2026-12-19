@@ -56,6 +56,7 @@
 
 1. 物理PCに、GitHub Actions のセルフホストランナーを `slug-engine` のラベルを付けて登録する。作業フォルダは、開発で使うフォルダと分ける
    - Python と CMake が PATH にあるユーザーで動かす
+   - `AppData` と一時フォルダの中に置かない。ヘッダの変更が差分ビルドで検出されず、古いままのテストが実行される
 2. ランナーの作業フォルダ（`_work\SlugEngine\SlugEngine`）にリポジトリをクローンし、外部ライブラリを一度ビルドする
    - クローンの URL は `https://github.com/takashi7220/SlugEngine` にする（末尾に `.git` を付けると、`actions/checkout` が別のリポジトリとみなして中身を消す）
    - 対象は `googletest`、`google_benchmark`、`glm`、`mimalloc`

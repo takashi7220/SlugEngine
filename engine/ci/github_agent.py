@@ -1,4 +1,4 @@
-"""GitHub のコメントで頼まれた作業を、AI（Claude Code）に行わせる。.github/workflows/claude.yml から呼ぶ。
+"""GitHub のコメントと auto-ai ラベルで頼まれた作業を、AI（Claude Code）に行わせる。.github/workflows/claude.yml から呼ぶ。
 
 AIにはファイルの編集と ci.bat の実行だけを任せる。コミット、プッシュ、プルリクエストの作成、返信は
 このスクリプトが行い、GitHub のトークンをAIに渡さない。
@@ -14,10 +14,13 @@ import urllib.request
 from pathlib import Path
 
 import guard
+import merge_gate
 from common import CI_DIR, REPO_DIR, git, setup_output
 
 TRIGGER = re.compile(r"@claude(?![A-Za-z0-9_-])", re.IGNORECASE)
 BOT = "github-actions[bot]"
+AUTO_LABEL = "auto-ai"
+BUG_LABEL = "bug"
 AI_TIMEOUT_SECONDS = 2 * 60 * 60
 CHECK_TIMEOUT_SECONDS = 60 * 60
 MAX_LOG = 6000
@@ -31,6 +34,13 @@ ALLOWED_TOOLS = [
     "PowerShell(engine\\ci\\ci.bat)", "PowerShell(engine\\ci\\ci.bat *)", "PowerShell(.\\engine\\ci\\ci.bat *)",
 ]
 DENIED_TOOLS = ["Edit(%s**)" % folder for folder in HARNESS] + ["WebFetch", "WebSearch"]
+
+AUTO_REQUEST = """この不具合を直し、テストを追加して、プルリクエストを作る。
+変更は、人が確認せずに取り込まれることがある。次に従う。
+- 直す前に決めることが残っていて、issue に答えがないときは、ファイルを変えずに、決めてほしいことを返信に書く
+- この不具合に関係する変更だけを行う
+- 追加するテストは TEST か TEST_F で書き、直す前のコードで失敗するものを必ず含める
+- 既存のテストを変えない。直すには変える必要があるときは、変えたうえで理由を返信に書く（取り込みは人が判断する）"""
 
 RESULT_SCHEMA = {
     "type": "object",
@@ -74,8 +84,18 @@ class GitHub:
             page += 1
 
 
+def is_label_event(event):
+    """コメントではなく、issue に付けたラベルから起動したか。"""
+    return "label" in event and "comment" not in event
+
+
 def is_allowed(event, owner):
     """所有者が、自分の issue・プルリクエストに書いた依頼か。ワークフローの if と同じ条件を確かめ直す。"""
+    if is_label_event(event):
+        issue = event["issue"]
+        return (event["label"]["name"] == AUTO_LABEL and event["sender"]["login"] == owner
+                and issue["user"]["login"] == owner and issue["state"] == "open"
+                and BUG_LABEL in [label["name"] for label in issue["labels"]])
     target = event.get("issue") or event.get("pull_request")
     return (event["comment"]["user"]["login"] == owner and target["user"]["login"] == owner
             and TRIGGER.search(event["comment"]["body"] or "") is not None)
@@ -89,7 +109,7 @@ def trusted_comments(comments, owner):
 def build_prompt(target, comments, request, branch, is_pr):
     """AIに渡す依頼文。"""
     lines = [
-        "GitHub の%s #%d のコメントで作業を頼まれた。" % ("プルリクエスト" if is_pr else " issue", target["number"]),
+        "GitHub の%s #%d で作業を頼まれた。" % ("プルリクエスト" if is_pr else " issue", target["number"]),
         "最初に document/program/github_ai.md の「AIの作業手順」を読み、それに従う。",
         "作業ブランチ %s はチェックアウト済み。" % branch,
         "", "# タイトル", target["title"], "", "# 本文", target.get("body") or "（なし）",
@@ -152,15 +172,20 @@ def run_claude(prompt):
     return answer
 
 
-def run_check():
-    """AIの報告に頼らず、ビルドとテストを確かめる。(成否, 出力) を返す。"""
+def run_ci(*args):
+    """ci.bat と同じ処理を、トークンを渡さずに実行する。(成否, 出力) を返す。"""
     try:
-        result = subprocess.run([sys.executable, str(CI_DIR / "ci.py"), "pr"], cwd=REPO_DIR,
+        result = subprocess.run([sys.executable, str(CI_DIR / "ci.py"), *args], cwd=REPO_DIR,
                                 env=child_environment(os.environ), stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=CHECK_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
         return False, "%d分で終わらなかった" % (CHECK_TIMEOUT_SECONDS // 60)
     return result.returncode == 0, result.stdout.decode("utf-8", "replace").strip()
+
+
+def run_check():
+    """AIの報告に頼らず、ビルドとテストを確かめる。(成否, 出力) を返す。"""
+    return run_ci("pr")
 
 
 def changed_paths():
@@ -215,31 +240,49 @@ def prepare_branch(branch, default):
     git("clean", "-fdq")
 
 
-def start_ci(api, branch, base):
-    """プルリクエストの CI を起動し、返信に書く行を返す。
+def start_ci(api, branch, base, merge=None):
+    """プルリクエストの CI を起動し、返信に書く行を返す。merge は、CI の後に自動で取り込むプルリクエストの番号。
 
     GITHUB_TOKEN のプッシュとプルリクエストの作成では、ワークフローが自動で動かない（workflow_dispatch は動く）。
     """
-    commit_id = git("merge-base", "origin/" + base, "HEAD").strip()
+    inputs = {"base": git("merge-base", "origin/" + base, "HEAD").strip()}
+    if merge:
+        inputs["merge"] = str(merge)
     try:
-        api.call("POST", "/actions/workflows/ci.yml/dispatches", {"ref": branch, "inputs": {"base": commit_id}})
+        api.call("POST", "/actions/workflows/ci.yml/dispatches", {"ref": branch, "inputs": inputs})
     except urllib.error.URLError as error:
         return "CI を起動できませんでした（%s）。プルリクエストを閉じて開き直すと動きます。" % (
             getattr(error, "code", None) or type(error).__name__)
-    return "CI を起動しました。"
+    return "CI を起動しました。" + ("成功したら、自動で取り込みます。" if merge else "")
+
+
+def hold_merge(api, pull, base, passed):
+    """自動で取り込んでよいかを判定する。だめなら理由をプルリクエストに書き、True を返す。"""
+    if passed:
+        try:
+            reasons = merge_gate.check(git("merge-base", "origin/" + base, "HEAD").strip(), run_ci)
+        except Exception as error:
+            print("%s: %s" % (type(error).__name__, error))
+            reasons = ["判定に失敗した（%s）" % type(error).__name__]
+    else:
+        reasons = ["ビルドかテストが失敗した"]
+    if reasons:
+        api.call("POST", "/issues/%d/comments" % pull, {
+            "body": "自動で取り込む条件を満たさないため、人が確認してください。\n\n" + "\n".join("- " + r for r in reasons)})
+    return bool(reasons)
 
 
 def open_pull_request(api, repository, branch, default, number, is_pr, answer, passed):
-    """必要ならプルリクエストを作る。(返信に書く行, プルリクエストがあるか) を返す。"""
+    """必要ならプルリクエストを作る。(返信に書く行, プルリクエストの番号。なければ None) を返す。"""
     if is_pr:
-        return "このプルリクエストのブランチ `%s` にプッシュしました。" % branch, True
+        return "このプルリクエストのブランチ `%s` にプッシュしました。" % branch, number
     owner = repository.split("/")[0]
     existing = api.call("GET", "/pulls?state=open&head=%s:%s" % (owner, branch))
     if existing:
-        return "プルリクエスト：#%d" % existing[0]["number"], True
+        return "プルリクエスト：#%d" % existing[0]["number"], existing[0]["number"]
     link = "https://github.com/%s/compare/%s...%s?expand=1" % (repository, default, branch)
     if not answer["create_pull_request"]:
-        return "ブランチ：`%s`（[プルリクエストを作る](%s)）" % (branch, link), False
+        return "ブランチ：`%s`（[プルリクエストを作る](%s)）" % (branch, link), None
     body = "%s\n\nCloses #%d\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)" % (
         answer["pr_body"].strip(), number)
     try:
@@ -247,15 +290,16 @@ def open_pull_request(api, repository, branch, default, number, is_pr, answer, p
             "title": answer["pr_title"].strip() or "#%d の対応" % number, "body": body,
             "head": branch, "base": default, "draft": not passed})
     except urllib.error.HTTPError as error:
-        return "プルリクエストを作れませんでした（HTTP %d。リポジトリの設定を確認）。[手で作る](%s)" % (error.code, link), False
+        return "プルリクエストを作れませんでした（HTTP %d。リポジトリの設定を確認）。[手で作る](%s)" % (error.code, link), None
     return "プルリクエスト：#%d%s" % (
-        created["number"], "" if passed else "（ビルドかテストが失敗したため、下書き）"), True
+        created["number"], "" if passed else "（ビルドかテストが失敗したため、下書き）"), created["number"]
 
 
 def work(event, api, repository, token):
     """作業して、返信の本文を返す。"""
     owner, default = repository.split("/")[0], event["repository"]["default_branch"]
-    request = event["comment"]
+    is_auto = is_label_event(event)
+    request = {"id": None, "body": AUTO_REQUEST} if is_auto else event["comment"]
     target = event.get("issue") or event["pull_request"]
     number = target["number"]
     is_pr = "pull_request" in event or "pull_request" in target
@@ -277,6 +321,8 @@ def work(event, api, repository, token):
         raise AgentError("AIが自分でコミットしたため、変更をプッシュしなかった。")
 
     paths = changed_paths()
+    if is_auto and paths:
+        answer["create_pull_request"] = True
     reply = answer["reply"].strip()[:MAX_REPLY]
     # すでにある作業ブランチから、プルリクエストだけを作る依頼
     only_pull_request = answer["create_pull_request"] and not is_pr and remote_branch_exists(branch)
@@ -290,9 +336,15 @@ def work(event, api, repository, token):
     if paths:
         commit(paths, answer["commit_message"].strip() or "#%d の対応" % number)
         push(repository, branch, token)
-    place, has_pull_request = open_pull_request(api, repository, branch, default, number, is_pr, answer, passed)
-    if has_pull_request:
-        place += "\n" + start_ci(api, branch, base)
+    place, pull_number = open_pull_request(api, repository, branch, default, number, is_pr, answer, passed)
+    if pull_number:
+        merge = None
+        if is_auto:
+            if hold_merge(api, pull_number, base, passed):
+                place += "\n自動で取り込む条件を満たさないため、プルリクエストを確認してください。"
+            else:
+                merge = pull_number
+        place += "\n" + start_ci(api, branch, base, merge)
     return "%s\n\n---\n%s\n\n%s" % (reply, place, format_check(passed, log))
 
 
@@ -315,13 +367,14 @@ def main():
     repository = os.environ["GITHUB_REPOSITORY"]
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
     if not is_allowed(event, repository.split("/")[0]):
-        print("対象外のコメント")
+        print("対象外の依頼")
         return 0
 
     api = GitHub(repository, token)
-    kind = "pulls" if "pull_request" in event else "issues"
     number = (event.get("issue") or event["pull_request"])["number"]
-    api.call("POST", "/%s/comments/%d/reactions" % (kind, event["comment"]["id"]), {"content": "eyes"})
+    place = "/issues/%d" % number if is_label_event(event) else "/%s/comments/%d" % (
+        "pulls" if "pull_request" in event else "issues", event["comment"]["id"])
+    api.call("POST", place + "/reactions", {"content": "eyes"})
     ok = True
     try:
         body = work(event, api, repository, token)

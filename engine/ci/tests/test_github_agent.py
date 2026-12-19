@@ -21,7 +21,20 @@ def make_event(body="@claude 直して", user=OWNER, author=OWNER):
             "issue": {"number": 5, "title": "不具合", "body": "内容", "user": author}}
 
 
+def make_label_event(label="auto-ai", sender=OWNER, author=OWNER, labels=("bug", "auto-ai"), state="open"):
+    return {"label": {"name": label}, "sender": sender, "repository": {"default_branch": "master"},
+            "issue": {"number": 5, "title": "不具合", "body": "内容", "user": author, "state": state,
+                      "labels": [{"name": name} for name in labels]}}
+
+
 class RequestTest(unittest.TestCase):
+    def test_label_is_allowed_only_for_owner(self):
+        self.assertTrue(agent.is_allowed(make_label_event(), "owner"))
+        for event in (make_label_event("bug"), make_label_event(sender={"login": "other"}),
+                      make_label_event(author={"login": "other"}), make_label_event(labels=("auto-ai",)),
+                      make_label_event(state="closed")):
+            self.assertFalse(agent.is_allowed(event, "owner"))
+
     def test_only_owner(self):
         self.assertTrue(agent.is_allowed(make_event(), "owner"))
         self.assertTrue(agent.is_allowed(make_event("@claudeこれを直して"), "owner"))
@@ -77,8 +90,8 @@ class WorkTest(unittest.TestCase):
     def push(self, _repository, branch, _token):
         self.run_git("push", "-q", "origin", "HEAD:refs/heads/" + branch)
 
-    def work(self, changes, passed=True, is_pr=False, **answer):
-        event = make_event()
+    def work(self, changes, passed=True, is_pr=False, event=None, **answer):
+        event = event or make_event()
         if is_pr:
             event["issue"]["pull_request"] = {}
 
@@ -153,6 +166,42 @@ class WorkTest(unittest.TestCase):
     def test_pull_request_for_existing_branch(self):
         self.work({"a.txt": "new"})
         self.assertIn("#7", self.work({}, create_pull_request=True))
+
+    def work_by_label(self, changes, reasons=(), passed=True):
+        with mock.patch.object(agent.merge_gate, "check", return_value=list(reasons)) as self.gate:
+            return self.work(changes, passed, event=make_label_event())
+
+    def comments(self):
+        return [c.args[2]["body"] for c in self.api.call.call_args_list if c.args[1] == "/issues/7/comments"]
+
+    def test_label_starts_ci_with_merge(self):
+        self.assertIn("自動で取り込みます", self.work_by_label({"a.txt": "new"}))
+        base = self.run_git("rev-parse", "origin/master").strip()
+        self.assertEqual(self.gate.call_args.args[0], base)
+        self.assertEqual(len(self.created()), 1)
+        self.assertEqual(self.started_ci(), [{"ref": "claude/issue-5", "inputs": {"base": base, "merge": "7"}}])
+        self.assertEqual(self.comments(), [])
+
+    def test_label_does_not_merge_when_gate_refuses(self):
+        self.assertIn("確認してください", self.work_by_label({"a.txt": "new"}, ["変更が大きい"]))
+        self.assertNotIn("merge", self.started_ci()[0]["inputs"])
+        self.assertIn("変更が大きい", self.comments()[0])
+
+    def test_label_does_not_merge_when_check_fails(self):
+        self.work_by_label({"a.txt": "new"}, passed=False)
+        self.gate.assert_not_called()
+        self.assertTrue(self.created()[0]["draft"])
+        self.assertNotIn("merge", self.started_ci()[0]["inputs"])
+
+    def test_label_does_not_merge_when_gate_crashes(self):
+        with mock.patch.object(agent.merge_gate, "check", side_effect=RuntimeError("x")):
+            self.work({"a.txt": "new"}, event=make_label_event())
+        self.assertNotIn("merge", self.started_ci()[0]["inputs"])
+        self.assertIn("RuntimeError", self.comments()[0])
+
+    def test_label_without_change_only_replies(self):
+        self.assertEqual(self.work_by_label({}), "直した")
+        self.assertEqual(self.created() + self.started_ci(), [])
 
     def test_harness_change_is_not_pushed(self):
         with self.assertRaises(agent.AgentError):
