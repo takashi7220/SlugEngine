@@ -40,7 +40,7 @@ endif()
 
 # コンパイルオプションを設定
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    set(COMPILE_OPTIONS_ALL /fp:fast /Ot /Ob1 /W4 /WX /external:W0 /experimental:external /external:anglebrackets /wd4100 /wd4201 /wd26812 /Zc:__cplusplus )
+    set(COMPILE_OPTIONS_ALL /fp:fast /Ot /Ob1 /W4 /WX /external:W0 /experimental:external /external:anglebrackets /wd4100 /wd4201 /wd4324 /wd26812 /Zc:__cplusplus )
     set(COMPILE_OPTIONS_Debug /MDd /Oy- /Zi /Od)
     set(COMPILE_OPTIONS_Optimize /MD /Zo /Oy- /Zi /O2)
     set(COMPILE_OPTIONS_Release /MD /Oy /O2)

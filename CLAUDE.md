@@ -1,84 +1,75 @@
-# SlugEngine — Claude Code向けプロジェクト情報
+# SlugEngine
 
-詳細なコーディング規約は [document/1_coding_style.md](document/1_coding_style.md)、設計思想は [document/2_project_design.md](document/2_project_design.md) を参照。以下はその要約。
----
+C++20 の自作ゲームエンジン。人が主体で開発し、AIが補助する。個人開発で、まず自作エンジンで作った PC ゲームを1本販売することを目指す。
 
-## コーディング規約
+このファイルがAIへの指示の正本。詳細は各文書にあるので、作業に関係するものを先に読む（索引：[document/README.md](document/README.md)）。
 
-### 基本
-- C++20 / MSVC (Windows) プライマリ
-- STLは `slug::core` の型エイリアスを通じて使用
-- 例外不使用（アサーション or 戻り値でエラー通知）
-- RAII徹底
+- コードを書く前：[coding_style.md](document/program/coding_style.md)
+- ライブラリ・依存・ファイルの置き場所を変える前：[project_design.md](document/program/project_design.md)
+- ビルドとテスト：[build_and_test.md](document/program/build_and_test.md)
+- 決定とその理由：[ADR の一覧](document/adr/README.md)
 
-### 命名規則
+文書には最終的に目指す形を書いているため、今のコードと違うことがある。新しく書くコードは文書に合わせる。既存のコードの食い違いは、頼まれない限り直さない。
 
-| 対象 | スタイル | 例 |
-|---|---|---|
-| クラス・構造体・列挙型 | PascalCase | `ReferenceObject` |
-| テンプレートクラス・型エイリアス | `T` プリフィックス + PascalCase | `TReferencePtr<T>`, `TVector<T>` |
-| 非テンプレート型エイリアス | PascalCase（T なし） | `String`, `ObjectType` |
-| 関数・メソッド | PascalCase | `AddRef()`, `MakeReference()` |
-| STL互換 getter | lowercase | `get()`, `reset()`, `swap()` |
-| メンバ変数 | `m_` + camelCase | `m_ptr`, `m_control` |
-| 値型 struct の公開フィールド | snake_case | `strong`, `weak` |
-| namespace | snake_case | `slug::core` |
-| Concept | PascalCase | `HasAddRefAndRelease` |
-| マクロ | `SLUG_` + UPPER_SNAKE_CASE | `SLUG_NODISCARD` |
-| インターフェース | `I` プリフィックス | `ILogCategory` |
-| 列挙値 | PascalCase | `Info`, `Warning` |
+## ビルドとテスト
 
-### namespace
-- C++17 スコープ付き namespace を使用（ネスト形式不可）: `namespace slug::core { }`
-- スコープ内はインデントしない
-- 閉じ括弧コメントは付けない
+入口は `engine\ci\ci.bat` だけを使う。CMake や MSBuild を直接呼ばない。リポジトリの直下で、PowerShell から実行する。
 
-### クラス設計
-- アクセス修飾子順: `public` → `protected` → `private`
-- コピー・ムーブは `= delete` or `= default` を明示
-- ヒープ確保されるすべてのオブジェクトは `MemoryObject` を継承
+```
+engine\ci\ci.bat test core_unit --filter "Tick*"   # 関係するテストだけ
+engine\ci\ci.bat build core                        # ビルドだけ
+engine\ci\ci.bat check                             # フォーマット、規約、文書（数秒）
+engine\ci\ci.bat                                   # 完了の前に通す：チェック、差分ビルド、テスト
+```
 
-### フォーマット
-- インデント: 4スペース（タブ不使用）
-- 波括弧: Allman スタイル（次の行）
-- 目安 120 文字/行
-- メンバ初期化子リストは各メンバ別行
-- `#pragma once` のみ使用（`#ifndef` ガード不使用）
+- 終了コード 0 が成功。失敗すると、要約したエラーとログの場所を表示する
+- `[除外]` は、既知の問題で対象から外しているもの（`engine/ci/known_issues.json`）。作業がそこに関わるなら、確かめられないことを報告する
 
-### 修飾子
-- 例外を投げない関数には必ず `noexcept`
-- 読み取り専用メンバ関数には必ず `const`
-- オーバーライドには必ず `override`
-- 戻り値必須の関数には `SLUG_NODISCARD`
+## 構成
 
-### メモリ管理
-- `TReferencePtr<T>` — 共有所有
-- `TWeakReferencePtr<T>` — 弱参照
-- `TUniquePtr<T>` — 単独所有
-- 生ポインタで所有権を持たない。`MakeReference` / `MakeUnique` でオブジェクト生成
+```
+engine/libs/<層>/<ライブラリ>/public/<ライブラリ>/   公開ヘッダ
+engine/libs/<層>/<ライブラリ>/private/               実装、プラットフォーム固有（private/win/ など）
+engine/tests/<種類>/<ライブラリ>/                    unit / integration / smoke / benchmark
+engine/ci/                                          ビルド・テスト・チェックの入口
+engine/tools/build/                                 C# のツール
+```
 
----
+層は下から、数学 → コア → モジュール → グラフィックス → ゲームエンジン → アプリケーション。
 
-## プロジェクト設計
+- 依存は上位層から下位層へだけ向ける。数学・コア・モジュールはどの層からも使ってよい。グラフィックス層より上では間を飛ばさない（ゲームエンジン層から `rhi` を直接使わない）
+- ライブラリの依存先は project_design.md 3章の表が正本。`check` はこの表を読んで確かめる。依存を変えるときは、先に表の変更を提案する
 
-### レイヤー構成（上→下）
-1. アプリケーション層 — エントリポイント・実行ループ
-2. ゲームエンジン層 — アクタ・アセット・ワールド
-3. グラフィックス層 — レンダリング・RHI
-4. コア層 — メモリ・コンテナ・リフレクション・シリアライズ
-5. 数学・基盤層 — ベクトル・行列・アロケータ
+## コードの要点
 
-上位層は下位層を知っているが、下位層は上位層を知らない。層を飛び越えた依存は持たない。
+- コンパイラは clang-cl。警告はエラーになる
+- 例外を使わない。エラーはアサーションか戻り値で伝える
+- STL は `slug::core` の型エイリアス（`core::TVector`、`core::String` など）を通して使う
+- 所有権は `TReferencePtr`・`TUniquePtr` で持ち、`MakeReference`・`MakeUnique` で作る
+- 型・関数は PascalCase、メンバ変数は `m_` + camelCase、テンプレートは `T`、インターフェースは `I` を付ける
+- `noexcept`・`const`・`override` を付ける。コピー・ムーブは `= default` か `= delete` を明示する
+- `public/` に、OS・グラフィックスAPI・外部ライブラリのヘッダを出さない
+- 整形は、編集した行に自動でかかる
 
-### フォルダ構成
-- `libs/<名前>/include/<名前>/` — 公開ヘッダ
-- `libs/<名前>/src/` — 非公開実装
-- `thirdparty/` — 外部ライブラリ（直接編集禁止）
-- `tools/` — コード生成ツール（ランタイム非含有）
-- `_workspace/` — ビルド成果物（ソースツリー外）
+## 禁止事項
 
-### 設計原則
-- 明示性・交換可能性・検証可能性を優先
-- 新機能追加時は既存層の拡張より新層の追加を優先
-- 循環依存は設計ミスのサイン
-- 交換可能なものへの依存は `I` プリフィックスの抽象インターフェースを介する
+- **コンソール固有のコード（`private/xbox/`・`private/ps5/`・`private/switch2/`）と、コンソールの SDK・資料を読まない。** 外部のAIサービスに送れないため（ADR 0004）。`engine/` を再帰的に読むシェルのコマンドも使わず、検索には Grep・Glob を使う
+- `engine/thirdparty/`・`engine/tools/bin/`・`engine/_workspace/` を編集しない
+- 生成されたコードを直接編集しない。生成元を直す
+- 強制プッシュ、履歴の書き換え、作業中の変更の破棄をしない
+- コミットとプッシュは、頼まれたときだけ行う
+- チェックやテストを通すために、`rules_baseline.json`・`known_issues.json` に例外を足したり、テストを無効にしたりしない。必要なら理由を添えて提案する
+
+## 完了の定義
+
+次をすべて満たしてから「終わった」と報告する。満たせないものは、そのまま報告する。
+
+- `engine\ci\ci.bat` が成功する
+- 新しい機能と不具合の修正に、テストを追加している
+- 公開ヘッダの仕様を変えたら、関係する文書も更新している
+
+## 文書
+
+- 日本語で、箇条書きを中心に簡潔に書く。最終的に目指す形を書き、改定の経緯は書かない
+- 決定は先に ADR に書き、その後で各文書に反映する。AIは `proposed` で起票し、承認は人が行う
+- `document/bussiness/` は、指示がない限り編集しない

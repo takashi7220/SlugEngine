@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "SlugCodeGenerator": {
+      "commandName": "Project",
+      "commandLineArgs": "-i C:\\Users\\NishihamaTakashi\\Desktop\\prog\\SlugEngine\\engine\\tests\\integration\\reflection\r\n-o C:\\Users\\NishihamaTakashi\\Desktop\\prog\\SlugEngine\\engine\\tests\\integration\\reflection\r\n-I C:\\Users\\NishihamaTakashi\\Desktop\\prog\\SlugEngine\\engine\\libs "
+    }
+  }
+}

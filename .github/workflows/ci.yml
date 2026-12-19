@@ -1,0 +1,44 @@
+# ビルドとテストの手順はここに書かず、engine/ci/ci.bat を呼ぶだけにする（ADR 0017、0020）
+# リポジトリの変数 SLUG_CI_ENABLED を true にするまで実行されない
+name: CI
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 18 * * *" # 日本時間 3:00
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pull-request:
+    # 外部の人が送ったプルリクエストは、物理PCで実行しない
+    if: >-
+      vars.SLUG_CI_ENABLED == 'true' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Windows, slug-engine]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          clean: false # ビルド済みの外部ライブラリと差分ビルドの成果物を残す
+      - shell: cmd
+        run: engine\ci\ci.bat pr --base ${{ github.event.pull_request.base.sha }}
+
+  nightly:
+    if: vars.SLUG_CI_ENABLED == 'true' && github.event_name != 'pull_request'
+    runs-on: [self-hosted, Windows, slug-engine]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - shell: cmd
+        run: engine\ci\ci.bat nightly

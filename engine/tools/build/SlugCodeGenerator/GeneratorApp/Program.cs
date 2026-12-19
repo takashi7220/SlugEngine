@@ -13,31 +13,16 @@ internal static class Program
         try
         {
             var files = new List<string>();
-            var inputDirectory = Path.GetFullPath(options.InputDir);
-            var includeDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { inputDirectory };
-            foreach (var includeDir in options.IncludeDirs)
-            {
-                var directory = Path.GetFullPath(includeDir);
-                includeDirs.Add(directory);
-                includeDirs.UnionWith(Directory.GetDirectories(directory, "public", SearchOption.AllDirectories));
-            }
-
-            foreach (var file in Directory.GetFiles(inputDirectory, "*.hpp", SearchOption.AllDirectories)
-                .OrderBy(file => file, StringComparer.Ordinal))
-            {
-                var source = File.ReadAllText(file);
-                if (source.Contains("SLUG_CODE_GENERATE"))
-                {
-                    files.Add(file);
-                }
-            }
 
             var parserArgs = new Parser.Args();
-            parserArgs.IncludeDirs.AddRange(includeDirs);
+            parserArgs.IncludeDirs.AddRange(options.Includes);
             parserArgs.Arguments.Add("-std=c++20");
             parserArgs.Arguments.Add("-DSLUG_USE_STL");
-            parserArgs.SourceFiles.AddRange(files);
+            parserArgs.SourceFiles.AddRange(options.TargetFiles);
             var parseResult = Parser.Parse(parserArgs);
+
+
+
             return 0;
         }
         catch (Exception exception)

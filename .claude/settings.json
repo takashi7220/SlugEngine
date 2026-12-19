@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "PowerShell(engine\\ci\\ci.bat)",
+      "PowerShell(engine\\ci\\ci.bat *)",
+      "PowerShell(.\\engine\\ci\\ci.bat *)",
+      "Bash(engine/ci/ci.bat)",
+      "Bash(engine/ci/ci.bat *)",
+      "Bash(./engine/ci/ci.bat *)"
+    ],
+    "deny": [
+      "Read(/engine/**/private/xbox/**)",
+      "Read(/engine/**/private/ps5/**)",
+      "Read(/engine/**/private/switch2/**)",
+      "Edit(/engine/**/private/xbox/**)",
+      "Edit(/engine/**/private/ps5/**)",
+      "Edit(/engine/**/private/switch2/**)",
+      "Edit(/engine/thirdparty/**)",
+      "Edit(/engine/tools/bin/**)",
+      "Edit(/engine/_workspace/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_tool_use.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/post_tool_use.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

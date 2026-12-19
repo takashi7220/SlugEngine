@@ -1,0 +1,20 @@
+{
+  "build_exclude": {
+    "engine_core": "コンパイルエラーが残っている（存在しないヘッダのインクルードなど）",
+    "engine_game": "engine_core に依存する",
+    "engine_graphics": "engine_core に依存する",
+    "engine_framework": "engine_core に依存する",
+    "reflection_integration": "Reflection.hpp で Vec2 の型解決を2回宣言しており、コンパイルできない"
+  },
+  "test_exclude": {
+    "render_unit": "GoogleTest を使わず、ウィンドウを閉じるまで終わらない。GPU も必要",
+    "render_core_unit": "GoogleTest を使わず、ウィンドウを閉じるまで終わらない。GPU も必要"
+  },
+  "gpu_tests": [],
+  "format_skip": [
+    "engine/tests/integration/reflection/Main.cpp",
+    "engine/tests/integration/reflection/Reflection.cpp",
+    "engine/tests/integration/reflection/Reflection.hpp",
+    "engine/tests/integration/reflection/generated_code.cpp"
+  ]
+}

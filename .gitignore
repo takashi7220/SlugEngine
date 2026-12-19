@@ -9,3 +9,5 @@ _extensions/
 _libs/
 *.csproj.user
 .tmp/
+__pycache__/
+.claude/settings.local.json

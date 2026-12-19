@@ -8,10 +8,17 @@
 
   <ItemGroup>
     <PackageReference Include="CppAst" Version="0.26.0" />
+    <PackageReference Include="libClangSharp.runtime.win-x64" Version="23.1.5" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Snail.Core\Snail.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="libclang.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>
