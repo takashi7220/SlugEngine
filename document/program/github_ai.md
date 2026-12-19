@@ -24,7 +24,7 @@ issue・プルリクエストのコメントに `@claude` と書くと、開発�
 1. issue の「複雑度」を読み、AIに任せるかを決める。目安は [ADR 0031](../adr/0031-auto-merge-simple-bug-fixes.md) の「ラベルを付ける目安」
 2. `bug` ラベルの付いた issue に、`auto-ai` ラベルを付ける。付けるのは人だけ
 3. AIが直してプルリクエストを作り、`engine/ci/merge_gate.py` が差分を判定する
-4. 条件を満たせば、CI の後に `engine/ci/merge_pull_request.py` が取り込み、作業ブランチを消す
+4. 条件を満たせば、CI の後に `engine/ci/merge_pull_request.py` が取り込み、作業ブランチを消して issue を閉じる
 
 - 取り込みの条件は [ADR 0031](../adr/0031-auto-merge-simple-bug-fixes.md) の「取り込みの条件」。満たさないときは、理由をプルリクエストに書いて止まる。続きは人が行う
 - 直す前に決めることが残っているときは、AIはファイルを変えず、issue に返信して止まる。答えをコメントに書き、ラベルを付け直すとやり直す
