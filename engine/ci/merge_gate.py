@@ -20,6 +20,10 @@ TEST_CASE = re.compile(r"^([ \t]*)TEST(?:_F)?\(\s*(\w+)\s*,\s*(\w+)\s*\)", re.MU
 # 既存のテストを動かなくする書き方
 DISABLING = re.compile(r"\bDISABLED_|\bGTEST_SKIP\b|^\s*#\s*(if|ifdef|ifndef|elif|else|endif|define|undef)\b|/\*")
 
+# ci.py の出力のうち、テストが実際に動いて失敗した証拠。失敗の件数、時間切れ、テストの途中でのクラッシュ
+TEST_FAILED = re.compile(r"^\[失敗\] テスト [^\n]*：(?:\d+件中 [1-9]\d*件が失敗|\d+秒で終わらない)", re.MULTILINE)
+TEST_CRASHED = re.compile(r"^\[失敗\] テスト [^\n]*件が失敗.*\[ RUN +\] (?!.*\[ +(?:OK|PASSED) +\])", re.MULTILINE | re.DOTALL)
+
 COMMENT_OR_LITERAL = re.compile(
     r"//[^\n]*|/\*.*?\*/|R\"(\w*)\(.*?\)\1\"|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])+'", re.DOTALL)
 DIRECTIVE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", re.MULTILINE)
@@ -174,8 +178,8 @@ def check_tests_detect_bug(base, sources, target, names, run_ci):
         git("reset", "--quiet", "--hard", "HEAD")
     if passed:
         return "追加したテストが、修正前のコードでも成功する"
-    if not re.search(r"^\[失敗\] テスト ", log, re.MULTILINE):
-        return "修正前のコードで、追加したテストを実行できない"
+    if not TEST_FAILED.search(log) and not TEST_CRASHED.search(log):
+        return "修正前のコードで、追加したテストが実行されて失敗したことを確かめられない"
     return None
 
 

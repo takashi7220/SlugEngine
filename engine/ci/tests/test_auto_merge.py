@@ -179,7 +179,17 @@ class GateTest(unittest.TestCase):
         self.assertIn("ビルドできない", self.check(old_builds=False))
 
     def test_old_code_does_not_run(self):
-        self.assertIn("実行できない", self.check(old_log="[失敗] プロジェクトの生成"))
+        crashed = "[失敗] テスト math_unit（Debug）：0件中 0件が失敗、終了コード 0xc0000005\n"
+        for log in ("[失敗] プロジェクトの生成", "[失敗] テスト math_unit（Debug）：Vector2.AddScalar に当てはまるテストがない",
+                    crashed, crashed + "    [ RUN      ] Vector2.AddScalar\n    [       OK ] Vector2.AddScalar (0 ms)"):
+            self.assertIn("確かめられない", self.check(old_log=log), log)
+            self.git("reset", "-q", "--hard", self.base)
+
+    def test_old_code_crashes_or_hangs_in_test(self):
+        for log in ("[失敗] テスト math_unit（Debug）：0件中 0件が失敗、終了コード 0xc0000005\n    [ RUN      ] Vector2.AddScalar",
+                    "[失敗] テスト math_unit（Debug）：600秒で終わらない。ログ：a.log"):
+            self.assertEqual(self.check(old_log=log), "", log)
+            self.git("reset", "-q", "--hard", self.base)
 
 
 class MergeTest(unittest.TestCase):
@@ -212,6 +222,12 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(self.merge(), (True, None))
         self.assertEqual(self.sent()[0], ("PUT", "/pulls/7/merge", {"sha": "s", "merge_method": "merge"}))
         self.assertEqual(self.sent()[1][:2], ("DELETE", "/git/refs/heads/claude/issue-5"))
+        self.assertEqual(self.sent()[2], ("PATCH", "/issues/5", {"state": "closed", "state_reason": "completed"}))
+
+    def test_cleanup_failure_is_not_merge_failure(self):
+        self.errors = {"/git/refs/heads/claude/issue-5": [422]}
+        self.assertEqual(self.merge(), (True, None))
+        self.assertEqual(self.sent()[2][0], "PATCH")
 
     def refused(self, result="success"):
         merged, reason = self.merge(result)

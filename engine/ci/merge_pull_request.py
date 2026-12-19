@@ -54,10 +54,15 @@ def merge(api, repository, number, sha, ci_result):
             if error.code != 405 or i == MERGE_TRIES - 1:
                 return False, "GitHub が取り込みを拒否した（HTTP %d）" % error.code
             time.sleep(RETRY_SECONDS)
-    try:
-        api.call("DELETE", "/git/refs/heads/" + branch)
-    except urllib.error.HTTPError as error:
-        print("ブランチを消せなかった（HTTP %d）" % error.code)
+    # 本文に「Closes #番号」があっても、GITHUB_TOKEN での取り込みでは issue が閉じないことがある
+    for title, method, path, body in (
+            ("ブランチを消せなかった", "DELETE", "/git/refs/heads/" + branch, None),
+            ("issue を閉じられなかった", "PATCH", "/issues/" + issue.group(1),
+             {"state": "closed", "state_reason": "completed"})):
+        try:
+            api.call(method, path, body)
+        except urllib.error.HTTPError as error:
+            print("%s（HTTP %d）" % (title, error.code))
     return True, None
 
 
