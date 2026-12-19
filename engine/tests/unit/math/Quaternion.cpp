@@ -162,23 +162,93 @@ TEST(Quaternion, SetRotation_AxisAngle_Z)
     EXPECT_TRUE(Vec4Near(q.GetVector4(), Vector4(0, 0, s, c), static_cast<ValueType>(1e-6)));
 }
 
-// -------------------- 行列化（実装の既知の落とし穴の検出用） --------------------
-// 現在の Matrix3x3/4x4 は at(i,j) が行優先インデックスだが内部ストレージは列優先、
-// かつベクトル乗算は列優先前提のため、Quaternion からの行列生成は意図と異なる位置に
-// 値が入る可能性があります。必要に応じて有効化して確認してください。
+// -------------------- ラジアン指定（degree=false）--------------------
 
-TEST(Quaternion, DISABLED_GetMatrix3x3_RotatesVector)
+TEST(Quaternion, SetEulerXYZ_Radian)
 {
-    Quaternion q; q.SetEulerZ(static_cast<ValueType>(SLUG_F32_PI) / 2); // 90° Z回転
+    const ValueType half = static_cast<ValueType>(SLUG_F32_PI) / 4.0f; // π/2 の半角
+    Quaternion q;
+    q.SetEulerXYZ(Vector3(0.0f, 0.0f, static_cast<ValueType>(SLUG_F32_PI) / 2.0f), false);
+    EXPECT_TRUE(Vec4Near(
+        q.GetVector4(), Vector4(0, 0, slug::math::Sin(half), slug::math::Cos(half)), static_cast<ValueType>(1e-5)));
+}
+
+TEST(Quaternion, SetEulerX_Radian)
+{
+    const ValueType angle = static_cast<ValueType>(SLUG_F32_PI) / 3.0f; // 60°
+    Quaternion q;
+    q.SetEulerX(angle, false);
+    EXPECT_TRUE(NearlyEqual(q.GetEulerX(false), angle, static_cast<ValueType>(1e-5)));
+}
+
+TEST(Quaternion, SetEulerY_Radian)
+{
+    const ValueType angle = static_cast<ValueType>(SLUG_F32_PI) / 6.0f; // 30°
+    Quaternion q;
+    q.SetEulerY(angle, false);
+    EXPECT_TRUE(NearlyEqual(q.GetEulerY(false), angle, static_cast<ValueType>(1e-5)));
+}
+
+TEST(Quaternion, SetEulerZ_Radian)
+{
+    const ValueType angle = static_cast<ValueType>(SLUG_F32_PI) / 4.0f; // 45°
+    Quaternion q;
+    q.SetEulerZ(angle, false);
+    EXPECT_TRUE(NearlyEqual(q.GetEulerZ(false), angle, static_cast<ValueType>(1e-5)));
+}
+
+TEST(Quaternion, AddEulerXYZ_Radian)
+{
+    const ValueType step = static_cast<ValueType>(SLUG_F32_PI) / 6.0f; // 30°
+    Quaternion q;
+    q.SetEulerXYZ(Vector3(step, 0.0f, 0.0f), false);
+    q.AddEulerXYZ(Vector3(step, 0.0f, 0.0f), false);
+    EXPECT_TRUE(NearlyEqual(q.GetEulerX(false), step * 2.0f, static_cast<ValueType>(2e-5)));
+}
+
+TEST(Quaternion, AddEulerX_Radian)
+{
+    const ValueType step = static_cast<ValueType>(SLUG_F32_PI) / 6.0f;
+    Quaternion q;
+    q.SetEulerX(step, false);
+    q.AddEulerX(step, false);
+    EXPECT_TRUE(NearlyEqual(q.GetEulerX(false), step * 2.0f, static_cast<ValueType>(2e-5)));
+}
+
+TEST(Quaternion, AddEulerY_Radian)
+{
+    const ValueType step = static_cast<ValueType>(SLUG_F32_PI) / 6.0f;
+    Quaternion q;
+    q.SetEulerY(step, false);
+    q.AddEulerY(step, false);
+    EXPECT_TRUE(NearlyEqual(q.GetEulerY(false), step * 2.0f, static_cast<ValueType>(2e-5)));
+}
+
+TEST(Quaternion, AddEulerZ_Radian)
+{
+    const ValueType step = static_cast<ValueType>(SLUG_F32_PI) / 6.0f;
+    Quaternion q;
+    q.SetEulerZ(step, false);
+    q.AddEulerZ(step, false);
+    EXPECT_TRUE(NearlyEqual(q.GetEulerZ(false), step * 2.0f, static_cast<ValueType>(2e-5)));
+}
+
+// -------------------- 行列化 --------------------
+
+TEST(Quaternion, GetMatrix3x3_RotatesVector)
+{
+    Quaternion q;
+    q.SetEulerZ(static_cast<ValueType>(SLUG_F32_PI) / 2, false); // 90° Z回転
     auto M = q.GetMatrix3x3();
     Vector3 x { 1,0,0 };
     auto r = M * x; // 期待： (0,1,0)
     EXPECT_TRUE(Vec3Near(r, Vector3(0, 1, 0), static_cast<ValueType>(1e-4)));
 }
 
-TEST(Quaternion, DISABLED_GetMatrix4x4_RotatesVector)
+TEST(Quaternion, GetMatrix4x4_RotatesVector)
 {
-    Quaternion q; q.SetEulerY(static_cast<ValueType>(SLUG_F32_PI) / 2); // 90° Y回転
+    Quaternion q;
+    q.SetEulerY(static_cast<ValueType>(SLUG_F32_PI) / 2, false); // 90° Y回転
     auto M = q.GetMatrix4x4();
     Vector4 z { 0,0,1,1 };
     auto r = M * z; // 期待： (1,0,0,1)
