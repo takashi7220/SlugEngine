@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -76,7 +77,11 @@ class WorkTest(unittest.TestCase):
     def push(self, _repository, branch, _token):
         self.run_git("push", "-q", "origin", "HEAD:refs/heads/" + branch)
 
-    def work(self, changes, passed=True, **answer):
+    def work(self, changes, passed=True, is_pr=False, **answer):
+        event = make_event()
+        if is_pr:
+            event["issue"]["pull_request"] = {}
+
         def claude(_prompt):
             for name, text in changes.items():
                 path = self.repo / name
@@ -85,7 +90,7 @@ class WorkTest(unittest.TestCase):
             return dict(ANSWER, **answer)
         with mock.patch.object(agent, "run_claude", claude), \
                 mock.patch.object(agent, "run_check", return_value=(passed, "log")):
-            return agent.work(make_event(), self.api, "owner/repo", "token")
+            return agent.work(event, self.api, "owner/repo", "token")
 
     def branches(self):
         return self.run_git("--git-dir", str(self.remote), "branch", "--format=%(refname:short)").split()
@@ -99,8 +104,12 @@ class WorkTest(unittest.TestCase):
         self.assertIn(b"username=x-access-token", result.stdout)
         self.assertIn(b"password=secret", result.stdout)
 
+    def started_ci(self):
+        return [c.args[2] for c in self.api.call.call_args_list if c.args[1].endswith("/ci.yml/dispatches")]
+
     def test_question_changes_nothing(self):
         self.assertEqual(self.work({}), "直した")
+        self.assertEqual(self.started_ci(), [])
         self.assertEqual(self.branches(), ["master"])
 
     def test_change_is_pushed_without_pull_request(self):
@@ -110,11 +119,32 @@ class WorkTest(unittest.TestCase):
         self.assertEqual(sorted(files.strip("\0").split("\0")), ["a.txt", "日本語.txt"])
         self.assertIn("compare/master...claude/issue-5", reply)
         self.assertEqual(self.created(), [])
+        self.assertEqual(self.started_ci(), [])
 
     def test_pull_request_when_asked(self):
         self.assertIn("#7", self.work({"a.txt": "new"}, create_pull_request=True))
         self.assertFalse(self.created()[0]["draft"])
         self.assertIn("Closes #5", self.created()[0]["body"])
+        base = self.run_git("rev-parse", "origin/master").strip()
+        self.assertEqual(self.started_ci(), [{"ref": "claude/issue-5", "inputs": {"base": base}}])
+
+    def test_push_to_pull_request_starts_ci(self):
+        self.run_git("push", "-q", "origin", "master:refs/heads/feature")
+        pull = {"head": {"ref": "feature", "repo": {"full_name": "owner/repo"}}, "base": {"ref": "master"},
+                "state": "open"}
+        self.api.call.side_effect = lambda method, path, body=None: pull if method == "GET" else None
+        self.work({"a.txt": "new"}, is_pr=True)
+        self.assertEqual([c["ref"] for c in self.started_ci()], ["feature"])
+
+    def test_ci_failure_is_reported(self):
+        def call(method, path, body=None):
+            if path.endswith("/dispatches"):
+                raise urllib.error.HTTPError(path, 403, "", None, None)
+            return [] if method == "GET" else {"number": 7}
+        self.api.call.side_effect = call
+        reply = self.work({"a.txt": "new"}, create_pull_request=True)
+        self.assertIn("#7", reply)
+        self.assertIn("CI を起動できませんでした（403）", reply)
 
     def test_failed_check_makes_draft(self):
         self.assertIn("失敗", self.work({"a.txt": "new"}, passed=False, create_pull_request=True))
