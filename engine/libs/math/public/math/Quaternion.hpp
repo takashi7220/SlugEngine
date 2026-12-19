@@ -269,39 +269,55 @@ struct Quaternion
 
     static Quaternion FromMatrix(const Matrix4x4& mat)
     {
+        // at(row,col) = m[col*4+row]: column-major storage
+        // m[0]=R00 m[1]=R10 m[2]=R20  m[4]=R01 m[5]=R11 m[6]=R21  m[8]=R02 m[9]=R12 m[10]=R22
+        const float sx = math::TSqrt(mat.m[0] * mat.m[0] + mat.m[1] * mat.m[1] + mat.m[2] * mat.m[2]);
+        const float sy = math::TSqrt(mat.m[4] * mat.m[4] + mat.m[5] * mat.m[5] + mat.m[6] * mat.m[6]);
+        const float sz = math::TSqrt(mat.m[8] * mat.m[8] + mat.m[9] * mat.m[9] + mat.m[10] * mat.m[10]);
+
+        const float r00 = mat.m[0] / sx;
+        const float r10 = mat.m[1] / sx;
+        const float r20 = mat.m[2] / sx;
+        const float r01 = mat.m[4] / sy;
+        const float r11 = mat.m[5] / sy;
+        const float r21 = mat.m[6] / sy;
+        const float r02 = mat.m[8] / sz;
+        const float r12 = mat.m[9] / sz;
+        const float r22 = mat.m[10] / sz;
+
+        const float trace = r00 + r11 + r22;
         Quaternion q;
-        float trace = mat.m[0] + mat.m[5] + mat.m[10]; // m00 + m11 + m22
 
         if (trace > 0.0f)
         {
-            float s = math::TSqrt(trace + 1.0f) * 2.0f;
+            const float s = math::TSqrt(trace + 1.0f) * 2.0f;
             q.w = 0.25f * s;
-            q.x = (mat.m[9]  - mat.m[6]) / s;   // (m21 - m12)
-            q.y = (mat.m[2]  - mat.m[8]) / s;   // (m02 - m20)
-            q.z = (mat.m[4]  - mat.m[1]) / s;   // (m10 - m01)
+            q.x = (r21 - r12) / s;
+            q.y = (r02 - r20) / s;
+            q.z = (r10 - r01) / s;
         }
-        else if (mat.m[0] > mat.m[5] && mat.m[0] > mat.m[10])
+        else if (r00 > r11 && r00 > r22)
         {
-            float s = math::TSqrt(1.0f + mat.m[0] - mat.m[5] - mat.m[10]) * 2.0f;
-            q.w = (mat.m[9]  - mat.m[6]) / s;
+            const float s = math::TSqrt(1.0f + r00 - r11 - r22) * 2.0f;
+            q.w = (r21 - r12) / s;
             q.x = 0.25f * s;
-            q.y = (mat.m[1] + mat.m[4]) / s;
-            q.z = (mat.m[2] + mat.m[8]) / s;
+            q.y = (r01 + r10) / s;
+            q.z = (r02 + r20) / s;
         }
-        else if (mat.m[5] > mat.m[10])
+        else if (r11 > r22)
         {
-            float s = math::TSqrt(1.0f + mat.m[5] - mat.m[0] - mat.m[10]) * 2.0f;
-            q.w = (mat.m[2] - mat.m[8]) / s;
-            q.x = (mat.m[1] + mat.m[4]) / s;
+            const float s = math::TSqrt(1.0f + r11 - r00 - r22) * 2.0f;
+            q.w = (r02 - r20) / s;
+            q.x = (r01 + r10) / s;
             q.y = 0.25f * s;
-            q.z = (mat.m[6] + mat.m[9]) / s;
+            q.z = (r12 + r21) / s;
         }
         else
         {
-            float s = math::TSqrt(1.0f + mat.m[10] - mat.m[0] - mat.m[5]) * 2.0f;
-            q.w = (mat.m[4] - mat.m[1]) / s;
-            q.x = (mat.m[2] + mat.m[8]) / s;
-            q.y = (mat.m[6] + mat.m[9]) / s;
+            const float s = math::TSqrt(1.0f + r22 - r00 - r11) * 2.0f;
+            q.w = (r10 - r01) / s;
+            q.x = (r02 + r20) / s;
+            q.y = (r12 + r21) / s;
             q.z = 0.25f * s;
         }
 
