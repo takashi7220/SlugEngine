@@ -38,6 +38,25 @@ jobs:
           BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
         run: engine\ci\ci.bat pr --base "%BASE%"
 
+  report:
+    # workflow_dispatch で動いたジョブは、プルリクエストの必須チェックとして扱われない
+    # 同じ名前のコミットステータスで結果を登録する。書き込みの権限を、ビルドとテストをするジョブに渡さないため分ける
+    needs: pull-request
+    if: always() && inputs.base
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ needs.pull-request.result == 'success' && 'success' || 'failure' }}
+          RESULT: ${{ needs.pull-request.result }}
+        run: >-
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA"
+          -f state="$STATE" -f context=pull-request -f description="ci.bat pr: $RESULT"
+          -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
   nightly:
     if: vars.SLUG_CI_ENABLED == 'true' && github.event_name != 'pull_request' && !inputs.base
     runs-on: [self-hosted, Windows, slug-engine]
