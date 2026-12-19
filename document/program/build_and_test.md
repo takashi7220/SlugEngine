@@ -55,5 +55,10 @@
 `.github/workflows/ci.yml` から `ci.bat pr` と `ci.bat nightly` を呼びます。使い始めるときは、次を行います。
 
 1. 物理PCに、GitHub Actions のセルフホストランナーを `slug-engine` のラベルを付けて登録する。作業フォルダは、開発で使うフォルダと分ける
-2. ランナーの作業フォルダで、外部ライブラリを一度ビルドする
+   - Python と CMake が PATH にあるユーザーで動かす
+2. ランナーの作業フォルダ（`_work\SlugEngine\SlugEngine`）にリポジトリをクローンし、外部ライブラリを一度ビルドする
+   - クローンの URL は `https://github.com/takashi7220/SlugEngine` にする（末尾に `.git` を付けると、`actions/checkout` が別のリポジトリとみなして中身を消す）
+   - 対象は `googletest`、`google_benchmark`、`glm`、`mimalloc`
+   - それぞれ `git submodule update --init engine/thirdparty/<名前>/source` の後に、`engine\thirdparty\<名前>\Install.bat` を実行する
+   - サブモジュールのコミットを変えたときは、もう一度ビルドする
 3. リポジトリの変数 `SLUG_CI_ENABLED` を `true` にする（それまでは実行されない）
