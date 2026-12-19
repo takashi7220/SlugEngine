@@ -7,6 +7,7 @@
 | [coding_style.md](program/coding_style.md) | コーディング規約 | コードを書く |
 | [project_design.md](program/project_design.md) | 層の構成、依存、ライブラリの作り方 | ライブラリ・依存・ファイルの置き場所を変える |
 | [build_and_test.md](program/build_and_test.md) | ビルド、テスト、チェックの使い方 | 動作を確かめる、テストを追加する |
+| [github_ai.md](program/github_ai.md) | GitHub のコメントからAIに作業を頼む仕組み | issue・プルリクエストのコメントでAIに頼む |
 
 各システム（タスク、Tick、リフレクション、シリアライズ、RHI など）の設計の文書はまだありません。ヘッダとテストを参照します。
 

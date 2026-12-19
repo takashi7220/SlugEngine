@@ -1,0 +1,134 @@
+"""github_agent.py のテスト。GitHub とAIは偽物に置き換え、git は一時フォルダのリポジトリで動かす。"""
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import common
+import github_agent as agent
+
+OWNER = {"login": "owner"}
+ANSWER = {"reply": "直した", "commit_message": "修正", "create_pull_request": False, "pr_title": "題", "pr_body": "本文"}
+
+
+def make_event(body="@claude 直して", user=OWNER, author=OWNER):
+    return {"comment": {"id": 9, "user": user, "body": body}, "repository": {"default_branch": "master"},
+            "issue": {"number": 5, "title": "不具合", "body": "内容", "user": author}}
+
+
+class RequestTest(unittest.TestCase):
+    def test_only_owner(self):
+        self.assertTrue(agent.is_allowed(make_event(), "owner"))
+        self.assertTrue(agent.is_allowed(make_event("@claudeこれを直して"), "owner"))
+        self.assertFalse(agent.is_allowed(make_event("@claude-bot 直して"), "owner"))
+        self.assertFalse(agent.is_allowed(make_event(user={"login": "other"}), "owner"))
+        self.assertFalse(agent.is_allowed(make_event(author={"login": "other"}), "owner"))
+
+    def test_other_comments_are_hidden(self):
+        comments = [{"id": i, "user": {"login": name}, "body": name} for i, name in
+                    enumerate(("owner", "other", agent.BOT))] + [{"id": 8, "user": None, "body": "x"}]
+        found = agent.trusted_comments(comments, "owner")
+        self.assertEqual([c["id"] for c in found], [0, 2])
+        event = make_event()
+        prompt = agent.build_prompt(event["issue"], found, event["comment"], "claude/issue-5", False)
+        self.assertIn("@claude 直して", prompt)
+        self.assertNotIn("other", prompt)
+
+    def test_environment_has_no_token(self):
+        env = agent.child_environment({"GITHUB_TOKEN": "t", "GH_TOKEN": "t", "ACTIONS_RUNTIME_TOKEN": "t", "PATH": "p"})
+        self.assertEqual(env["PATH"], "p")
+        self.assertNotIn("t", env.values())
+
+    def test_forbidden_paths(self):
+        bad = [".github/workflows/a.yml", ".claude/settings.json", "engine/ci/guard.py", "engine/thirdparty/a.h"]
+        self.assertEqual(agent.forbidden_paths(bad + ["engine/libs/core/private/win/A.cpp", "document/a.md"]), bad)
+
+
+class WorkTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.remote, self.repo = Path(folder.name) / "remote", Path(folder.name) / "repo"
+        self.run_git("init", "-q", "--bare", str(self.remote), cwd=folder.name)
+        self.run_git("symbolic-ref", "HEAD", "refs/heads/master", cwd=self.remote)
+        self.run_git("clone", "-q", str(self.remote), str(self.repo), cwd=folder.name)
+        self.run_git("checkout", "-q", "-B", "master")
+        (self.repo / "a.txt").write_text("old")
+        self.run_git("add", "-A")
+        self.run_git("-c", "user.name=a", "-c", "user.email=a@example.com", "commit", "-qm", "first")
+        self.run_git("push", "-q", "origin", "master")
+        self.api = mock.Mock()
+        self.api.list.return_value = []
+        self.api.call.side_effect = lambda method, path, body=None: [] if method == "GET" else {"number": 7}
+        for patcher in (mock.patch.object(common, "REPO_DIR", self.repo), mock.patch.object(agent, "REPO_DIR", self.repo),
+                        mock.patch.object(agent, "push", self.push)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def run_git(self, *args, cwd=None):
+        return subprocess.run(["git", *args], cwd=cwd or self.repo, check=True, capture_output=True,
+                              encoding="utf-8").stdout
+
+    def push(self, _repository, branch, _token):
+        self.run_git("push", "-q", "origin", "HEAD:refs/heads/" + branch)
+
+    def work(self, changes, passed=True, **answer):
+        def claude(_prompt):
+            for name, text in changes.items():
+                path = self.repo / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            return dict(ANSWER, **answer)
+        with mock.patch.object(agent, "run_claude", claude), \
+                mock.patch.object(agent, "run_check", return_value=(passed, "log")):
+            return agent.work(make_event(), self.api, "owner/repo", "token")
+
+    def branches(self):
+        return self.run_git("--git-dir", str(self.remote), "branch", "--format=%(refname:short)").split()
+
+    def created(self):
+        return [c.args[2] for c in self.api.call.call_args_list if c.args[:2] == ("POST", "/pulls")]
+
+    def test_only_given_token_is_used(self):
+        self.run_git("config", "credential.helper", "!f() { echo username=saved; echo password=saved; }; f")
+        result = agent.git_with_token(["credential", "fill"], "secret", input=b"protocol=https\nhost=github.com\n\n")
+        self.assertIn(b"username=x-access-token", result.stdout)
+        self.assertIn(b"password=secret", result.stdout)
+
+    def test_question_changes_nothing(self):
+        self.assertEqual(self.work({}), "直した")
+        self.assertEqual(self.branches(), ["master"])
+
+    def test_change_is_pushed_without_pull_request(self):
+        (self.repo / "leftover.txt").write_text("x")
+        reply = self.work({"a.txt": "new", "日本語.txt": "b"})
+        files = self.run_git("--git-dir", str(self.remote), "ls-tree", "--name-only", "-z", "claude/issue-5")
+        self.assertEqual(sorted(files.strip("\0").split("\0")), ["a.txt", "日本語.txt"])
+        self.assertIn("compare/master...claude/issue-5", reply)
+        self.assertEqual(self.created(), [])
+
+    def test_pull_request_when_asked(self):
+        self.assertIn("#7", self.work({"a.txt": "new"}, create_pull_request=True))
+        self.assertFalse(self.created()[0]["draft"])
+        self.assertIn("Closes #5", self.created()[0]["body"])
+
+    def test_failed_check_makes_draft(self):
+        self.assertIn("失敗", self.work({"a.txt": "new"}, passed=False, create_pull_request=True))
+        self.assertTrue(self.created()[0]["draft"])
+
+    def test_pull_request_for_existing_branch(self):
+        self.work({"a.txt": "new"})
+        self.assertIn("#7", self.work({}, create_pull_request=True))
+
+    def test_harness_change_is_not_pushed(self):
+        with self.assertRaises(agent.AgentError):
+            self.work({"a.txt": "new", "engine/ci/guard.py": "x"})
+        self.assertEqual(self.branches(), ["master"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,38 @@
+# issue・プルリクエストのコメントに @claude と書くと、開発用のPCでAIが作業する（ADR 0030）
+# 処理の中身は engine/ci/github_agent.py、使い方と準備は document/program/github_ai.md
+# リポジトリの変数 SLUG_AI_ENABLED を true にするまで実行されない
+name: Claude
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  claude:
+    # 公開リポジトリのため、所有者が書いたコメントと、所有者が作った issue・プルリクエストだけを対象にする
+    if: >-
+      vars.SLUG_AI_ENABLED == 'true' &&
+      contains(github.event.comment.body, '@claude') &&
+      github.event.comment.user.login == github.repository_owner &&
+      (github.event.issue.user.login || github.event.pull_request.user.login) == github.repository_owner
+    runs-on: [self-hosted, Windows, slug-engine]
+    timeout-minutes: 240
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          clean: false # ビルド済みの外部ライブラリと差分ビルドの成果物を残す
+          persist-credentials: false # AIが読める場所にトークンを残さない
+      - shell: cmd
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python engine\ci\github_agent.py
