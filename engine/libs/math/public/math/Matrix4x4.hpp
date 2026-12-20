@@ -118,9 +118,16 @@ struct alignas(16) Matrix4x4
         return ret;
     }
 
-    bool operator==(const Matrix4x4& v0) const
+    bool operator==(const Matrix4x4& v0) const noexcept
     {
-        return simd_matrix::Equal(value, v0.value);
+        return simd_matrix::ExactEqual(value, v0.value);
+    }
+
+    bool NearlyEqual(const Matrix4x4& v0, ValueType eps = math::TEpsilon<ValueType>()) const noexcept
+    {
+        for (int i = 0; i < 16; ++i)
+            if (!math::TNearlyEqual(m[i], v0.m[i], eps)) return false;
+        return true;
     }
 
     Matrix4x4 operator+(const Matrix4x4& v0) const

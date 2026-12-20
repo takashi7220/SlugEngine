@@ -45,23 +45,31 @@ TEST(Vector3_Static, ZeroAndOne)
     EXPECT_NEAR(static_cast<float>(o.z), 1.0, tol<float>());
 }
 
-TEST(Vector3_Equality, UsesTEqualComponentwise)
+TEST(Vector3_Equality, ExactMatchOnly)
 {
     Vector3 a(static_cast<ValueType>(1), static_cast<ValueType>(2), static_cast<ValueType>(3));
     Vector3 b = a;
-
-    // ほんの僅かな差は TEpsilon による比較で等しいと見なされる
-    Vector3 c(static_cast<ValueType>(1) + TEpsilon<ValueType>() * static_cast<ValueType>(0.5),
-              static_cast<ValueType>(2) - TEpsilon<ValueType>() * static_cast<ValueType>(0.5),
-              static_cast<ValueType>(3));
     EXPECT_TRUE(a == b);
-    EXPECT_TRUE(a == c);
 
-    // 明確に異なる
-    Vector3 d(static_cast<ValueType>(1.01),
-              static_cast<ValueType>(2.0),
-              static_cast<ValueType>(3.0));
+    // 1 ULP 違えば等しくない（1.0f + FLT_EPSILON は次の表現可能な float）
+    Vector3 c(static_cast<ValueType>(1) + TEpsilon<ValueType>(), static_cast<ValueType>(2), static_cast<ValueType>(3));
+    EXPECT_FALSE(a == c);
+
+    Vector3 d(static_cast<ValueType>(1.01), static_cast<ValueType>(2.0), static_cast<ValueType>(3.0));
     EXPECT_FALSE(a == d);
+}
+
+TEST(Vector3_Equality, NearlyEqualUsesEpsilon)
+{
+    Vector3 a(static_cast<ValueType>(1), static_cast<ValueType>(2), static_cast<ValueType>(3));
+
+    // エプシロン以内の差は NearlyEqual が true（1.0f + FLT_EPSILON は次の表現可能な float）
+    Vector3 c(static_cast<ValueType>(1) + TEpsilon<ValueType>(), static_cast<ValueType>(2), static_cast<ValueType>(3));
+    EXPECT_TRUE(a.NearlyEqual(c));
+
+    // 明確に違う場合は false
+    Vector3 d(static_cast<ValueType>(1.01), static_cast<ValueType>(2.0), static_cast<ValueType>(3.0));
+    EXPECT_FALSE(a.NearlyEqual(d));
 }
 
 TEST(Vector3_Arithmetic_VectorVector, AddSubMulDiv)
@@ -265,13 +273,13 @@ TEST(Vector3_Algebra, DistributiveAndScalarAssociativity)
     Vector3 b(static_cast<ValueType>(4), static_cast<ValueType>(5), static_cast<ValueType>(6));
     ValueType s = static_cast<ValueType>(3);
 
-    // (a + b) * s == a*s + b*s   （要素積ではなくスカラー倍に関して）
+    // (a + b) * s ≈ a*s + b*s   （要素積ではなくスカラー倍に関して）
     Vector3 left = (a + b) * s;
     Vector3 right = a * s + b * s;
-    EXPECT_TRUE(left == right);
+    EXPECT_TRUE(left.NearlyEqual(right));
 
-    // (a - b) / s == a/s - b/s
+    // (a - b) / s ≈ a/s - b/s
     left = (a - b) / s;
     right = a / s - b / s;
-    EXPECT_TRUE(left == right);
+    EXPECT_TRUE(left.NearlyEqual(right));
 }

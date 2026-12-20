@@ -55,12 +55,14 @@ struct Vector3
         return Vector3(1, 1, 1);
     }
 
-    bool operator==(const Vector3& v0) const
+    bool operator==(const Vector3& v0) const noexcept
     {
-        bool nearX = math::TEqual(x, v0.x);
-        bool nearY = math::TEqual(y, v0.y);
-        bool nearZ = math::TEqual(z, v0.z);
-        return nearX && nearY && nearZ;
+        return x == v0.x && y == v0.y && z == v0.z;
+    }
+
+    bool NearlyEqual(const Vector3& v0, ValueType eps = math::TEpsilon<ValueType>()) const noexcept
+    {
+        return math::TNearlyEqual(x, v0.x, eps) && math::TNearlyEqual(y, v0.y, eps) && math::TNearlyEqual(z, v0.z, eps);
     }
 
     Vector3 operator+(const Vector3& v0) const
@@ -159,10 +161,10 @@ struct Vector3
         return Dot(*this);
     }
 
-    Vector3 Normalize() const
+    Vector3 Normalize() const noexcept
     {
         ValueType length = Length();
-        if (length == 0)
+        if (length < math::TEpsilon<ValueType>())
         {
             return Vector3::Zero();
         }

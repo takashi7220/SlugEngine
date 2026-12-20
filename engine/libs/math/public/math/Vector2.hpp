@@ -48,9 +48,14 @@ struct Vector2
         return Vector2(1, 1);
     }
 
-    bool operator==(const Vector2& v0) const
+    bool operator==(const Vector2& v0) const noexcept
     {
-        return math::TEqual(x, v0.x) && math::TEqual(y, v0.y);
+        return x == v0.x && y == v0.y;
+    }
+
+    bool NearlyEqual(const Vector2& v0, ValueType eps = math::TEpsilon<ValueType>()) const noexcept
+    {
+        return math::TNearlyEqual(x, v0.x, eps) && math::TNearlyEqual(y, v0.y, eps);
     }
 
     Vector2 operator+(const Vector2& v0) const
