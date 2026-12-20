@@ -92,8 +92,7 @@ TEST(Vector4Test, Zero)
 {
     slug::math::Vector4 v = slug::math::Vector4::Zero();
 
-    // 提示コードでは Zero() は (0, 0, 0, 1)
-    ExpectVector4Near(v, 0.0f, 0.0f, 0.0f, 1.0f);
+    ExpectVector4Near(v, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 TEST(Vector4Test, One)
