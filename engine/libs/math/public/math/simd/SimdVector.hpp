@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cfloat>
 #include <intrin.h>
 
 namespace slug::math
@@ -60,17 +61,18 @@ inline void Store(const SimdVector& v, float* ptr, size_t count = 4)
     }
 }
 
-inline bool Equal(const SimdVector& v0, const SimdVector& v1)
+inline bool ExactEqual(const SimdVector& v0, const SimdVector& v1)
 {
-    const SimdVector diff = _mm_sub_ps(v0, v1);
-
-    const SimdVector signMask = _mm_set1_ps(-0.0f);
-    const SimdVector absDiff = _mm_andnot_ps(signMask, diff);
-
-    const SimdVector eps = _mm_set1_ps(1e-6f);
-    const SimdVector cmp = _mm_cmple_ps(absDiff, eps);
-
+    const SimdVector cmp = _mm_cmpeq_ps(v0, v1);
     return _mm_movemask_ps(cmp) == 0b1111;
+}
+
+inline bool Equal(const SimdVector& v0, const SimdVector& v1, float eps = 1e-6f)
+{
+    const SimdVector signMask = _mm_set1_ps(-0.0f);
+    const SimdVector absDiff = _mm_andnot_ps(signMask, _mm_sub_ps(v0, v1));
+    const SimdVector epsVec = _mm_set1_ps(eps);
+    return _mm_movemask_ps(_mm_cmple_ps(absDiff, epsVec)) == 0b1111;
 }
 
 inline void SetX(SimdVector& v, float x)
@@ -187,12 +189,12 @@ inline SimdVector Normalize(const SimdVector& v)
     const SimdVector dot = _mm_dp_ps(v, v, 0b11111111);
     const SimdVector length = _mm_sqrt_ps(dot);
 
-    const SimdVector epsilon = _mm_set1_ps(1.0e-8f);
-    const SimdVector safeLength = _mm_max_ps(length, epsilon);
-
-    SimdVector result = _mm_div_ps(v, safeLength);
-
-    return SimdVector(result);
+    const SimdVector eps = _mm_set1_ps(FLT_EPSILON);
+    const SimdVector isLarge = _mm_cmpge_ps(length, eps);
+    const SimdVector one = _mm_set1_ps(1.0f);
+    const SimdVector safeDenom = _mm_blendv_ps(one, length, isLarge);
+    const SimdVector divided = _mm_div_ps(v, safeDenom);
+    return _mm_and_ps(divided, isLarge);
 }
 
 inline SimdVector NormalizeXYZ(const SimdVector& v)
@@ -200,13 +202,13 @@ inline SimdVector NormalizeXYZ(const SimdVector& v)
     const SimdVector dot = _mm_dp_ps(v, v, 0b01111111);
     const SimdVector length = _mm_sqrt_ps(dot);
 
-    const SimdVector epsilon = _mm_set1_ps(1.0e-8f);
-    const SimdVector safeLength = _mm_max_ps(length, epsilon);
-
-    const SimdVector normalized = _mm_div_ps(v, safeLength);
-    const SimdVector result = _mm_blend_ps(normalized, v, 0b1000);
-
-    return SimdVector(result);
+    const SimdVector eps = _mm_set1_ps(FLT_EPSILON);
+    const SimdVector isLarge = _mm_cmpge_ps(length, eps);
+    const SimdVector one = _mm_set1_ps(1.0f);
+    const SimdVector safeDenom = _mm_blendv_ps(one, length, isLarge);
+    const SimdVector divided = _mm_div_ps(v, safeDenom);
+    const SimdVector zeroedXYZ = _mm_and_ps(divided, isLarge);
+    return _mm_blend_ps(zeroedXYZ, v, 0b1000);
 }
 
 inline float Dot(const SimdVector& v0, const SimdVector& v1)

@@ -85,6 +85,27 @@ TEST(Vector2_Normalize, ZeroVectorNormalizesToZeroVector)
     EXPECT_NEAR(static_cast<double>(v.y), 0.0, kTol<double>());
 }
 
+TEST(Vector2_Equality, ExactMatchOnly)
+{
+    Vector2 a(static_cast<ValueType>(1), static_cast<ValueType>(2));
+    Vector2 b = a;
+    EXPECT_TRUE(a == b);
+
+    Vector2 c(static_cast<ValueType>(1) + TEpsilon<ValueType>(), static_cast<ValueType>(2));
+    EXPECT_FALSE(a == c);
+}
+
+TEST(Vector2_Equality, NearlyEqualUsesEpsilon)
+{
+    Vector2 a(static_cast<ValueType>(1), static_cast<ValueType>(2));
+
+    Vector2 c(static_cast<ValueType>(1) + TEpsilon<ValueType>(), static_cast<ValueType>(2));
+    EXPECT_TRUE(a.NearlyEqual(c));
+
+    Vector2 d(static_cast<ValueType>(1.01), static_cast<ValueType>(2.0));
+    EXPECT_FALSE(a.NearlyEqual(d));
+}
+
 TEST(Vector2_Cross, CrossProduct2D_ZScalarValue)
 {
     // 2D の外積（z 成分）: x1*y2 - x2*y1

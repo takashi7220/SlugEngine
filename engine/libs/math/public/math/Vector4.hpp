@@ -67,9 +67,15 @@ struct alignas(16) Vector4
         return Vector4(1, 1, 1, 1);
     }
 
-    bool operator==(const Vector4& v0) const
+    bool operator==(const Vector4& v0) const noexcept
     {
-        return simd_vector::Equal(value, v0.value);
+        return simd_vector::ExactEqual(value, v0.value);
+    }
+
+    bool NearlyEqual(const Vector4& v0, ValueType eps = math::TEpsilon<ValueType>()) const noexcept
+    {
+        return math::TNearlyEqual(x, v0.x, eps) && math::TNearlyEqual(y, v0.y, eps) &&
+            math::TNearlyEqual(z, v0.z, eps) && math::TNearlyEqual(w, v0.w, eps);
     }
 
     Vector4 operator+(const Vector4& v0) const

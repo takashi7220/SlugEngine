@@ -164,5 +164,9 @@ inline bool TEqual(T v0, T v1)
     return math::TAbs(v0 - v1) < math::TEpsilon<T>();
 }
 
-
+template<FloatingType T>
+inline bool TNearlyEqual(T v0, T v1, T eps)
+{
+    return math::TAbs(v0 - v1) <= eps;
+}
 }

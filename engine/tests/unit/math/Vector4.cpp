@@ -503,3 +503,40 @@ TEST(Vector4Test, CrossParallelVectorsReturnsZero)
 
     ExpectVector3Near(result, 0.0f, 0.0f, 0.0f);
 }
+
+// ============================================================
+// NearlyEqual
+// ============================================================
+
+TEST(Vector4Test, NearlyEqualWithinEpsilonIsTrue)
+{
+    slug::math::Vector4 a(1.0f, 2.0f, 3.0f, 4.0f);
+    slug::math::Vector4 b(
+        1.0f + slug::math::TEpsilon<float>() * 0.5f, 2.0f - slug::math::TEpsilon<float>() * 0.5f, 3.0f, 4.0f);
+    EXPECT_TRUE(a.NearlyEqual(b));
+}
+
+TEST(Vector4Test, NearlyEqualBeyondEpsilonIsFalse)
+{
+    slug::math::Vector4 a(1.0f, 2.0f, 3.0f, 4.0f);
+    slug::math::Vector4 b(1.1f, 2.0f, 3.0f, 4.0f);
+    EXPECT_FALSE(a.NearlyEqual(b));
+}
+
+// ============================================================
+// Normalize ゼロベクトル
+// ============================================================
+
+TEST(Vector4Test, NormalizeZeroVectorReturnsZero)
+{
+    slug::math::Vector4 v(0.0f, 0.0f, 0.0f, 0.0f);
+    slug::math::Vector4 result = v.Normalize();
+    ExpectVector4Near(result, 0.0f, 0.0f, 0.0f, 0.0f);
+}
+
+TEST(Vector4Test, NormalizeXYZZeroVectorKeepsW)
+{
+    slug::math::Vector4 v(0.0f, 0.0f, 0.0f, 5.0f);
+    slug::math::Vector4 result = v.NormalizeXYZ();
+    ExpectVector4Near(result, 0.0f, 0.0f, 0.0f, 5.0f);
+}

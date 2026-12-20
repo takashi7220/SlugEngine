@@ -119,10 +119,17 @@ struct Matrix2x2
         };
     }
 
-    bool operator==(const Matrix2x2& v0) const
+    bool operator==(const Matrix2x2& v0) const noexcept
     {
         for (int i = 0; i < 4; ++i)
             if (m[i] != v0.m[i]) return false;
+        return true;
+    }
+
+    bool NearlyEqual(const Matrix2x2& v0, ValueType eps = math::TEpsilon<ValueType>()) const noexcept
+    {
+        for (int i = 0; i < 4; ++i)
+            if (!math::TNearlyEqual(m[i], v0.m[i], eps)) return false;
         return true;
     }
 

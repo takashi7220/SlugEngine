@@ -55,15 +55,23 @@ inline void Store(const SimdMatrix& m, float* ptr)
     _mm_storeu_ps(ptr + 12, m.col[3]);
 }
 
-inline bool Equal(const SimdMatrix& m0, const SimdMatrix& m1)
+inline bool ExactEqual(const SimdMatrix& m0, const SimdMatrix& m1)
 {
-    const __m128 eps = _mm_set1_ps(1e-6f);
+    for (int i = 0; i < 4; ++i)
+    {
+        if (_mm_movemask_ps(_mm_cmpeq_ps(m0.col[i], m1.col[i])) != 0b1111) return false;
+    }
+    return true;
+}
+
+inline bool Equal(const SimdMatrix& m0, const SimdMatrix& m1, float eps = 1e-6f)
+{
+    const __m128 epsVec = _mm_set1_ps(eps);
     const __m128 signMask = _mm_set1_ps(-0.0f);
     for (int i = 0; i < 4; ++i)
     {
         const __m128 absDiff = _mm_andnot_ps(signMask, _mm_sub_ps(m0.col[i], m1.col[i]));
-        if (_mm_movemask_ps(_mm_cmple_ps(absDiff, eps)) != 0b1111)
-            return false;
+        if (_mm_movemask_ps(_mm_cmple_ps(absDiff, epsVec)) != 0b1111) return false;
     }
     return true;
 }
