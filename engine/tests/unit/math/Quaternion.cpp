@@ -233,6 +233,48 @@ TEST(Quaternion, AddEulerZ_Radian)
     EXPECT_TRUE(NearlyEqual(q.GetEulerZ(false), step * 2.0f, static_cast<ValueType>(2e-5)));
 }
 
+// -------------------- GetEulerY ジンバルロック境界 --------------------
+
+TEST(Quaternion, GetEulerY_At90Degrees_NoNaN)
+{
+    // v0 = 2*(w*y - z*x) = 2*(0.70710685*0.70710685) = 1.00000012... > 1.0
+    // 修正前は asin(v0) が NaN を返していた
+    Quaternion q(0.0f, 0.70710685f, 0.0f, 0.70710685f);
+    ValueType y = q.GetEulerY();
+    EXPECT_FALSE(std::isnan(y));
+    EXPECT_TRUE(NearlyEqual(y, static_cast<ValueType>(90.0f), static_cast<ValueType>(1e-3f)));
+}
+
+TEST(Quaternion, GetEulerY_At_Neg90Degrees_NoNaN)
+{
+    Quaternion q(0.0f, -0.70710685f, 0.0f, 0.70710685f);
+    ValueType y = q.GetEulerY();
+    EXPECT_FALSE(std::isnan(y));
+    EXPECT_TRUE(NearlyEqual(y, static_cast<ValueType>(-90.0f), static_cast<ValueType>(1e-3f)));
+}
+
+TEST(Quaternion, GetEulerY_Near90Degrees)
+{
+    // 89° — ジンバルロック境界の手前。通常の asin 経路を通る
+    Quaternion q;
+    q.SetEulerY(static_cast<ValueType>(89.0f));
+    ValueType y = q.GetEulerY();
+    EXPECT_FALSE(std::isnan(y));
+    EXPECT_TRUE(NearlyEqual(y, static_cast<ValueType>(89.0f), static_cast<ValueType>(1e-4f)));
+}
+
+TEST(Quaternion, GetEulerXYZ_GimbalLock_Y90_XZConvention)
+{
+    // Y=90° のジンバルロック時: X に回転を集約し Z=0 にする
+    Quaternion q(0.0f, 0.70710685f, 0.0f, 0.70710685f);
+    Vector3 euler = q.GetEulerXYZ();
+    EXPECT_FALSE(std::isnan(euler.x));
+    EXPECT_FALSE(std::isnan(euler.y));
+    EXPECT_FALSE(std::isnan(euler.z));
+    EXPECT_TRUE(NearlyEqual(euler.y, static_cast<ValueType>(90.0f), static_cast<ValueType>(1e-3f)));
+    EXPECT_TRUE(NearlyEqual(euler.z, static_cast<ValueType>(0.0f), static_cast<ValueType>(1e-5f)));
+}
+
 // -------------------- 行列化 --------------------
 
 TEST(Quaternion, GetMatrix3x3_RotatesVector)
