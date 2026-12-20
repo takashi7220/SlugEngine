@@ -162,6 +162,24 @@ TEST(Quaternion, SetRotation_AxisAngle_Z)
     EXPECT_TRUE(Vec4Near(q.GetVector4(), Vector4(0, 0, s, c), static_cast<ValueType>(1e-6)));
 }
 
+TEST(Quaternion, SetRotation_NonUnitAxis_NormalizesBeforeRotation)
+{
+    // 軸 (0, 0, 2) は単位ベクトルではないが、(0, 0, 1) と同じ回転になるべき
+    Quaternion q1, q2;
+    q1.SetRotation(Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    q2.SetRotation(Vector3(0.0f, 0.0f, 2.0f), 90.0f);
+    EXPECT_TRUE(Vec4Near(q1.GetVector4(), q2.GetVector4(), static_cast<ValueType>(1e-5)));
+}
+
+TEST(Quaternion, SetRotation_NonUnitAxis_RotatesVectorCorrectly)
+{
+    // 軸 (0, 0, 2) で 90° 回転した四元数が (1, 0, 0) を (0, 1, 0) に変換する
+    Quaternion q;
+    q.SetRotation(Vector3(0.0f, 0.0f, 2.0f), 90.0f);
+    Vector3 rotated = q * Vector3(1.0f, 0.0f, 0.0f);
+    EXPECT_TRUE(Vec3Near(rotated, Vector3(0.0f, 1.0f, 0.0f), static_cast<ValueType>(1e-5)));
+}
+
 // -------------------- ラジアン指定（degree=false）--------------------
 
 TEST(Quaternion, SetEulerXYZ_Radian)
