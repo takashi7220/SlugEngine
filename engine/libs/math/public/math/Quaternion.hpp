@@ -186,9 +186,12 @@ struct Quaternion
         ValueType angle = 0.0f;
         if (math::TAbs(v0) >= 1.0f)
         {
-            angle = std::copysign(3.1415926535f / 2.0f, v0);
+            angle = std::copysign(SLUG_F32_PI / 2.0f, v0);
         }
-        angle = std::asin(v0);
+        else
+        {
+            angle = std::asin(v0);
+        }
         return degree ? Rad2Deg(angle) : angle;
     }
 
@@ -202,6 +205,14 @@ struct Quaternion
 
     Vector3 GetEulerXYZ(bool degree = true) const
     {
+        ValueType v0 = 2.0f * (w * y - z * x);
+        if (math::TAbs(v0) >= 1.0f)
+        {
+            // Gimbal lock at Y = ±90°. Convention: Z = 0, X absorbs the remaining rotation.
+            ValueType angleX = 2.0f * std::atan2(x, w);
+            ValueType angleY = std::copysign(SLUG_F32_PI / 2.0f, v0);
+            return degree ? Vector3(Rad2Deg(angleX), Rad2Deg(angleY), 0.0f) : Vector3(angleX, angleY, 0.0f);
+        }
         return Vector3(GetEulerX(degree), GetEulerY(degree), GetEulerZ(degree));
     }
 
