@@ -59,7 +59,7 @@ struct alignas(16) Vector4
 
     static Vector4 Zero()
     {
-        return Vector4(0, 0, 0, 1);
+        return Vector4(0, 0, 0, 0);
     }
 
     static Vector4 One()
