@@ -184,7 +184,17 @@ struct JsonValue
             case '\n': out += "\\n"; break;
             case '\r': out += "\\r"; break;
             case '\t': out += "\\t"; break;
-            default: out += c; break;
+            default:
+                if (static_cast<unsigned char>(c) < 0x20)
+                {
+                    out += core::StringUtility::Snprintf(
+                        "\\u%04x", static_cast<unsigned int>(static_cast<unsigned char>(c)));
+                }
+                else
+                {
+                    out += c;
+                }
+                break;
             }
         }
 

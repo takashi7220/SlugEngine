@@ -216,6 +216,48 @@ TEST(JsonArchiverSerializerTest, JsonInput_ThrowsOnInvalidJson)
     EXPECT_THROW({ JsonInputArchive iar(json); }, std::exception);
 }
 
+TEST(JsonArchiverSerializerTest, JsonParser_UnicodeEscape_Latin)
+{
+    const String json = "\"\\u0041\"";
+    String result;
+    JsonInputArchive iar(json);
+    iar.Value(result);
+    EXPECT_EQ(result, String("A"));
+}
+
+TEST(JsonArchiverSerializerTest, JsonParser_UnicodeEscape_Japanese)
+{
+    // \u65e5 = 日, \u672c = 本, \u8a9e = 語
+    const String json = "\"\\u65e5\\u672c\\u8a9e\"";
+    String result;
+    JsonInputArchive iar(json);
+    iar.Value(result);
+    const String expected = "\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e";
+    EXPECT_EQ(result, expected);
+}
+
+TEST(JsonArchiverSerializerTest, JsonOutput_ControlCharEscaping)
+{
+    String json;
+    {
+        JsonOutputArchive oar(json);
+        String input;
+        input.push_back('\x01');
+        oar.Value(input);
+    }
+    EXPECT_NE(json.find("\\u0001"), String::npos);
+    EXPECT_EQ(json.find('\x01'), String::npos);
+}
+
+TEST(JsonArchiverSerializerTest, JsonRoundTrip_ControlChar)
+{
+    String src;
+    src.push_back('\x01');
+    src.push_back('A');
+    const String dst = round_trip_json(src);
+    EXPECT_EQ(src, dst);
+}
+
 // ──────────────────────────────────────────────────────────
 // 複雑階層クラス (Hero: 3段継承 + ネスト構造体 + コンテナ)
 // ──────────────────────────────────────────────────────────

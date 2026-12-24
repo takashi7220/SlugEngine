@@ -222,6 +222,33 @@ private:
                 case 't':
                     out.push_back('\t');
                     break;
+                case 'u':
+                {
+                    uint32_t cp = 0;
+                    bool valid = true;
+                    for (int i = 0; i < 4; ++i)
+                    {
+                        const char h = Get();
+                        if (h >= '0' && h <= '9')
+                        {
+                            cp = (cp << 4) | static_cast<uint32_t>(h - '0');
+                        }
+                        else if (h >= 'a' && h <= 'f')
+                        {
+                            cp = (cp << 4) | static_cast<uint32_t>(h - 'a' + 10);
+                        }
+                        else if (h >= 'A' && h <= 'F')
+                        {
+                            cp = (cp << 4) | static_cast<uint32_t>(h - 'A' + 10);
+                        }
+                        else
+                        {
+                            valid = false;
+                        }
+                    }
+                    AppendUtf8(out, (valid && (cp < 0xD800 || cp > 0xDFFF)) ? cp : 0xFFFDu);
+                    break;
+                }
                 default:
                     SLUG_THROW_EXCEPTION("JsonParser: unsupported escape sequence.");
                 }
@@ -317,6 +344,32 @@ private:
             return JsonValue(std::strtod(numStr.c_str(), nullptr));
         }
         return JsonValue(static_cast<std::int64_t>(std::strtoll(numStr.c_str(), nullptr, 10)));
+    }
+
+    static void AppendUtf8(core::String& out, uint32_t cp) noexcept
+    {
+        if (cp <= 0x7Fu)
+        {
+            out.push_back(static_cast<char>(cp));
+        }
+        else if (cp <= 0x7FFu)
+        {
+            out.push_back(static_cast<char>(0xC0u | (cp >> 6)));
+            out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+        }
+        else if (cp <= 0xFFFFu)
+        {
+            out.push_back(static_cast<char>(0xE0u | (cp >> 12)));
+            out.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+        }
+        else
+        {
+            out.push_back(static_cast<char>(0xF0u | (cp >> 18)));
+            out.push_back(static_cast<char>(0x80u | ((cp >> 12) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+        }
     }
 };
 
