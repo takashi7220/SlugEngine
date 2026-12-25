@@ -42,24 +42,31 @@ void TickManager::Register(TickFunction* function)
 
 void TickManager::Execute(TickParam& param)
 {
-    TickGroup group = {};
-    if (TryGetGroup(param.groupType, group))
+    TickGroup snapshot = {};
     {
         core::UniqueLock lock(m_groupMutex);
-        CleanFunction(group);
-
-        size_t count = group.functions.size();
-        if (count > 0)
+        for (auto& group : m_groups)
         {
-            // param を値で捕まえると TickParam::taskSystem のコピーがタスク側に残り、
-            // TaskSystem -> WorkQueue -> Task -> ラムダ -> TaskSystem の所有サイクルになる。
-            // ParallelFor はタスクの実行完了までは待つがタスクの破棄までは待たないため、
-            // 呼び出し側が参照を手放しても TaskSystem がワーカー上で生き続けてしまう。
-            param.taskSystem->ParallelFor(0, count, ParallelForOptions(), [&group, &param](size_t index)
+            if (group.type == param.groupType)
             {
-                group.functions.at(index)->Execute(param);
-            });
+                CleanFunction(group);
+                snapshot = group;
+                break;
+            }
         }
+    }
+
+    size_t count = snapshot.functions.size();
+    if (count > 0)
+    {
+        // param を値で捕まえると TickParam::taskSystem のコピーがタスク側に残り、
+        // TaskSystem -> WorkQueue -> Task -> ラムダ -> TaskSystem の所有サイクルになる。
+        // ParallelFor はタスクの実行完了までは待つがタスクの破棄までは待たないため、
+        // 呼び出し側が参照を手放しても TaskSystem がワーカー上で生き続けてしまう。
+        param.taskSystem->ParallelFor(0, count, ParallelForOptions(), [&snapshot, &param](size_t index)
+        {
+            snapshot.functions.at(index)->Execute(param);
+        });
     }
 }
 

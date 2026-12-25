@@ -6,6 +6,17 @@
 namespace slug::core
 {
 
+TickFunction::~TickFunction()
+{
+    for (auto& dep : dependents)
+    {
+        if (dep)
+        {
+            dep->parent = nullptr;
+        }
+    }
+}
+
 void TickFunction::Execute(const TickParam& param)
 {
     if (target != nullptr && CheckAndUpdateInterval(param.crrentTime))
