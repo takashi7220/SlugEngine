@@ -55,7 +55,7 @@ String Window::GetTitle() const
 
 void Window::SetTitle(StringView title)
 {
-    core::WString ws = StringUtility::GetWstring(title.data());
+    core::WString ws = StringUtility::GetWstring(title);
     SetWindowTextW(m_hwnd, ws.c_str());
 }
 
@@ -547,7 +547,7 @@ void Window::CreateWindowInternal(const IWindow::Desc& desc)
     int32_t w = rc.right - rc.left;
     int32_t h = rc.bottom - rc.top;
 
-    core::WString title = core::StringUtility::GetWstring(desc.title.data());
+    core::WString title = core::StringUtility::GetWstring(desc.title.view());
     m_hwnd = CreateWindowExW(m_exStyle, L"SLUG_WINDOW", title.c_str(), m_style, CW_USEDEFAULT, CW_USEDEFAULT, w, h, nullptr, nullptr, wc.hInstance, nullptr);
 
     if (m_hwnd == nullptr)

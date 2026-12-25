@@ -7,11 +7,17 @@
 
 namespace slug::core::win
 {
+
+static Path ToPath(core::StringView sv)
+{
+    return Path(core::StringUtility::GetWstring(sv));
+}
+
 slug::core::String FileSystemController::GetCurrentDirectoryImpl()
 {
-    char cdir[255];
-    GetCurrentDirectory(255, cdir);
-    return String(cdir);
+    wchar_t wdir[MAX_PATH];
+    GetCurrentDirectoryW(MAX_PATH, wdir);
+    return core::StringUtility::GetString(wdir);
 }
 
 FileHandlePtr FileSystemController::Open(const FileOepnDesc& desc)
@@ -33,7 +39,7 @@ FileHandlePtr FileSystemController::Open(const FileOepnDesc& desc)
         flags |= FILE_FLAG_RANDOM_ACCESS;
     }
 
-    core::WString tmp = core::StringUtility::GetWstring(desc.path.data());
+    core::WString tmp = core::StringUtility::GetWstring(desc.path);
     HANDLE handle = ::CreateFileW(tmp.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, flags, nullptr);
     if (handle == INVALID_HANDLE_VALUE)
     {
@@ -69,7 +75,7 @@ FileBlobPtr FileSystemController::Read(core::StringView filePath)
 
 bool FileSystemController::Read(core::StringView filePath, size_t& size, void* data)
 {
-    std::ifstream inFile(filePath.data(), std::ios::binary | std::ios::ate);
+    std::ifstream inFile(ToPath(filePath), std::ios::binary | std::ios::ate);
     if (!inFile)
     {
         size = 0;
@@ -120,7 +126,7 @@ bool FileSystemController::ReadText(core::StringView filePath, String& out)
 {
     out.clear();
 
-    std::ifstream inFile(filePath.data(), std::ios::in | std::ios::binary | std::ios::ate);
+    std::ifstream inFile(ToPath(filePath), std::ios::in | std::ios::binary | std::ios::ate);
     if (!inFile)
     {
         return false;
@@ -165,7 +171,7 @@ bool FileSystemController::Write(core::StringView filePath, size_t size, void* d
         this->MakeDirectory(dirName.c_str());
     }
 
-    std::ofstream outFile(filePath.data(), std::ios::binary);
+    std::ofstream outFile(ToPath(filePath), std::ios::binary);
     if (outFile.is_open())
     {
         outFile.write((const char*)data, size);
@@ -184,7 +190,7 @@ bool FileSystemController::WriteText(core::StringView filePath, const core::Stri
 
     namespace fs = std::filesystem;
 
-    const fs::path path(filePath.data());
+    const fs::path path = ToPath(filePath);
 
     if (makeDir)
     {
@@ -223,17 +229,17 @@ bool FileSystemController::WriteText(core::StringView filePath, const core::Stri
 
 String FileSystemController::GetExtension(core::StringView filePath)
 {
-    return String(Path(filePath).extension().string().c_str());
+    return String(ToPath(filePath).extension().string().c_str());
 }
 
 String FileSystemController::GetFilename(core::StringView filePath, bool hasExtension)
 {
-    Path tmpPath = Path(filePath).filename();
+    Path tmpPath = ToPath(filePath).filename();
     if (hasExtension)
     {
         return String(tmpPath.string().c_str());
     }
-    else 
+    else
     {
         return String(tmpPath.replace_extension("").string().c_str());
     }
@@ -241,28 +247,27 @@ String FileSystemController::GetFilename(core::StringView filePath, bool hasExte
 
 String FileSystemController::GetDirectory(core::StringView filePath)
 {
-    Path tmpPath(filePath);
-    return String(tmpPath.parent_path().string().c_str());
+    return String(ToPath(filePath).parent_path().string().c_str());
 }
 
 bool FileSystemController::MakeDirectory(core::StringView directoryPath)
 {
-    return PathUtility::CreateDirectories(Path(directoryPath));
+    return PathUtility::CreateDirectories(ToPath(directoryPath));
 }
 
 bool FileSystemController::CheckFileExists(core::StringView filePath)
 {
-    return PathUtility::CheckFileExists(Path(filePath));
+    return PathUtility::CheckFileExists(ToPath(filePath));
 }
 
 bool FileSystemController::CheckDirectoryExists(core::StringView directoryPath)
 {
-    return PathUtility::CheckDirectory(Path(directoryPath));
+    return PathUtility::CheckDirectory(ToPath(directoryPath));
 }
 
 uint32_t FileSystemController::EnumrateFiles(core::StringView rootPath, TVector<String>& enumrateFiles, uint32_t recursive)
 {
-    Path root(rootPath);
+    Path root = ToPath(rootPath);
     if (recursive > 0)
     {
         for (auto& p : RecursiveDirectoryIterator(root))
@@ -290,7 +295,7 @@ uint32_t FileSystemController::EnumrateFiles(const TVector<core::StringView>& ro
 
 uint32_t FileSystemController::EnumrateFiles(core::StringView rootPath, core::StringView searchFileName, TVector<String>& enumrateFiles, uint32_t recursive)
 {
-    Path root(rootPath);
+    Path root = ToPath(rootPath);
     if (recursive > 0)
     {
         for (auto& p : RecursiveDirectoryIterator(root))
@@ -334,7 +339,7 @@ uint32_t FileSystemController::EnumrateFiles(const TVector<core::StringView>& ro
 
 uint32_t FileSystemController::EnumrateFilesExtension(core::StringView rootPath, core::StringView searchExtension, TVector<String>& enumrateFiles, uint32_t recursive)
 {
-    Path root(rootPath);
+    Path root = ToPath(rootPath);
     if (recursive > 0)
     {
         for (auto& p : RecursiveDirectoryIterator(root))
@@ -383,6 +388,7 @@ String FileSystemController::GetRootPath(core::StringView rootPath)
     while (true)
     {
         Path filePath = currentPath / rootPath;
+
         if (CheckFileExists(filePath.string().c_str()) || CheckDirectoryExists(filePath.string().c_str()))
         {
             return String(currentPath.string().c_str());

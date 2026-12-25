@@ -149,17 +149,18 @@ void WindowService::SetClipboardText(StringView text)
         return;
     }
     EmptyClipboard();
-    const size_t bytes = (text.size() + 1);
+    core::WString wtext = StringUtility::GetWstring(text);
+    const size_t bytes = (wtext.size() + 1) * sizeof(wchar_t);
     HGLOBAL hg = GlobalAlloc(GMEM_MOVEABLE, bytes);
     if (hg)
     {
         void* ptr = GlobalLock(hg);
         if (ptr != nullptr)
         {
-            memcpy(ptr, text.data(), bytes);
+            memcpy(ptr, wtext.data(), bytes);
         }
         GlobalUnlock(hg);
-        SetClipboardData(CF_TEXT, hg);
+        SetClipboardData(CF_UNICODETEXT, hg);
     }
     CloseClipboard();
 }
@@ -170,13 +171,13 @@ core::String WindowService::GetClipboardText() const
     {
         return {};
     }
-    HANDLE h = GetClipboardData(CF_TEXT);
+    HANDLE h = GetClipboardData(CF_UNICODETEXT);
     if (!h)
     {
         CloseClipboard(); return {};
     }
-    char* p = (char*)GlobalLock(h);
-    core::String out = p ? p : "";
+    wchar_t* p = static_cast<wchar_t*>(GlobalLock(h));
+    core::String out = p ? StringUtility::GetString(p) : "";
     GlobalUnlock(h);
     CloseClipboard();
     return out;
