@@ -62,6 +62,84 @@ TEST(ColorTest, CompoundScalarArithmeticUpdatesInPlace)
     ExpectColorNear(divide, 0.4f, 0.3f, 0.2f, 0.1f);
 }
 
+TEST(ColorTest, CopyConstructorPreservesColorSpaceAndAlpha)
+{
+    Color src(0.5f, 0.5f, 0.5f, 0.25f);
+    src.colorSpace = ColorSpaceType::Rec709Linear;
+
+    Color dst(src);
+
+    EXPECT_EQ(dst.colorSpace, ColorSpaceType::Rec709Linear);
+    ExpectColorNear(dst, 0.5f, 0.5f, 0.5f, 0.25f);
+}
+
+TEST(ColorTest, AssignmentPreservesColorSpaceAndAlpha)
+{
+    Color src(0.5f, 0.5f, 0.5f, 0.25f);
+    src.colorSpace = ColorSpaceType::Rec709Linear;
+
+    Color dst;
+    dst = src;
+
+    EXPECT_EQ(dst.colorSpace, ColorSpaceType::Rec709Linear);
+    ExpectColorNear(dst, 0.5f, 0.5f, 0.5f, 0.25f);
+}
+
+TEST(ColorTest, ArithmeticPreservesColorSpaceForNonSRGB)
+{
+    Color left(0.8f, 0.6f, 0.4f, 0.2f);
+    left.colorSpace = ColorSpaceType::Rec709Linear;
+    Color right(0.2f, 0.1f, 0.1f, 0.1f);
+    right.colorSpace = ColorSpaceType::Rec709Linear;
+
+    Color added = left + right;
+    Color subbed = left - right;
+    Color mulled = left * right;
+    Color divided = left / right;
+
+    EXPECT_EQ(added.colorSpace, ColorSpaceType::Rec709Linear);
+    EXPECT_EQ(subbed.colorSpace, ColorSpaceType::Rec709Linear);
+    EXPECT_EQ(mulled.colorSpace, ColorSpaceType::Rec709Linear);
+    EXPECT_EQ(divided.colorSpace, ColorSpaceType::Rec709Linear);
+}
+
+TEST(ColorTest, ScalarArithmeticPreservesColorSpaceForNonSRGB)
+{
+    Color color(0.8f, 0.6f, 0.4f, 0.2f);
+    color.colorSpace = ColorSpaceType::Rec709Linear;
+
+    EXPECT_EQ((color + 0.1f).colorSpace, ColorSpaceType::Rec709Linear);
+    EXPECT_EQ((color - 0.1f).colorSpace, ColorSpaceType::Rec709Linear);
+    EXPECT_EQ((color * 2.0f).colorSpace, ColorSpaceType::Rec709Linear);
+    EXPECT_EQ((color / 2.0f).colorSpace, ColorSpaceType::Rec709Linear);
+}
+
+TEST(ColorTest, CompoundArithmeticPreservesColorSpaceAndValues)
+{
+    Color color(0.5f, 0.5f, 0.5f, 0.25f);
+    color.colorSpace = ColorSpaceType::Rec709Linear;
+
+    color += 0.0f;
+
+    EXPECT_EQ(color.colorSpace, ColorSpaceType::Rec709Linear);
+    ExpectColorNear(color, 0.5f, 0.5f, 0.5f, 0.25f);
+}
+
+TEST(ColorMethodTest, EqualPreservesAlphaOnColorSpaceConversion)
+{
+    ColorBase src {};
+    src.r = 0.5f;
+    src.g = 0.25f;
+    src.b = 0.75f;
+    src.a = 0.3f;
+    src.colorSpace = ColorSpaceType::sRGB;
+
+    ColorBase dst = ColorMethod::Equal(ColorSpaceType::Rec709Linear, src);
+
+    EXPECT_EQ(dst.colorSpace, ColorSpaceType::Rec709Linear);
+    EXPECT_FLOAT_EQ(dst.a, 0.3f);
+}
+
 TEST(ColorSpaceUtilityTest, ConvertSRGBToRec709Linear)
 {
     float r = 0.0f;

@@ -79,7 +79,7 @@ struct Spectrum
         Spectrum ret = {};
         for (size_t i = 0; i < s_waveCount; i++)
         {
-            ret.data[i] = data[i] / v0;
+            ret.data[i] = data[i] + v0;
         }
         return ret;
     }
