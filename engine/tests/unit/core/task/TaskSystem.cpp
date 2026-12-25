@@ -526,6 +526,26 @@ TEST(TaskSystem, RepeatedConstructionAndDestructionTerminatesCleanly)
     }
 }
 
+// issue #14: ワーカー1本で入れ子の ParallelFor がデッドロックしないこと。
+TEST(TaskSystem, NestedParallelForWithSingleWorkerCompletes)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        TaskSystem sys({ .workerCount = 1 });
+        const size_t outerCount = 4;
+        const size_t innerCount = 4;
+        std::atomic<int> sum { 0 };
+        sys.ParallelFor(0, outerCount, ParallelForOptions(1), [&](size_t)
+        {
+            sys.ParallelFor(0, innerCount, ParallelForOptions(1), [&](size_t)
+            {
+                sum.fetch_add(1, std::memory_order_relaxed);
+            });
+        });
+        EXPECT_EQ(sum.load(), static_cast<int>(outerCount * innerCount));
+    }
+}
+
 // タスクを一度も積まずに破棄してもワーカーが確実に終了すること。
 TEST(TaskSystem, DestructionWithoutAnyTaskTerminatesCleanly)
 {

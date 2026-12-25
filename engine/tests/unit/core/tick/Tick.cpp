@@ -609,6 +609,32 @@ TEST(TickManagerTest, ChildCanExecuteAfterParentDestroyed)
     }
 }
 
+// issue #14: 依存を持つ TickFunction をワーカーの数より多く登録しても終わること。
+TEST(TickManagerTest, DependentsMoreThanWorkersCompletes)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        auto sys = TaskSystemPtr(new TaskSystem(TaskSystem::Desc { .workerCount = 1 }));
+        TickManager manager(sys.get());
+        std::atomic<int> counter { 0 };
+        AtomicTickObject parent(counter);
+
+        const int childCount = 4;
+        std::vector<std::unique_ptr<AtomicTickObject>> children;
+        for (int i = 0; i < childCount; ++i)
+        {
+            children.emplace_back(std::make_unique<AtomicTickObject>(counter));
+            parent.AddPrimaryTickDependency(children.back().get());
+        }
+        manager.Register(parent.GetPrimaryTickFunction());
+
+        auto param = MakeParam(sys);
+        manager.Execute(param);
+
+        EXPECT_EQ(counter.load(), childCount + 1);
+    }
+}
+
 TEST(TickManagerTest, RepeatedExecuteIsStable)
 {
     SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)

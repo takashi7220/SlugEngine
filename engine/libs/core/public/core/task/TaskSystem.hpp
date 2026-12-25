@@ -24,14 +24,7 @@ struct TaskHandle
         return p.get() != nullptr;
     }
 
-    void Wait() const
-    {
-        if (!p.get())
-        {
-            return;
-        }
-        p->GetFuture().wait();
-    }
+    void Wait() const;
 
     bool Completed() const noexcept
     {
@@ -98,6 +91,8 @@ public:
     void Terminate();
     void Wait(const TaskHandle& task);
     bool Cancel(const TaskHandle& task);
+    static TaskSystem* GetCurrentWorkerSystem() noexcept;
+    void HelpWhileWaiting(const core::TSharedFuture<void>& future);
 
     TaskHandle Launch(Task::Func func, std::span<const TaskHandle> prerequisites = {},
         TaskPriority priority = TaskPriority::Normal);
@@ -149,7 +144,7 @@ public:
     void ParallelFor(size_t begin, size_t end, const ParallelForOptions& options, FuncType body)
     {
         core::TSharedFuture<void> future = ParallelForAsync(begin, end, options, body);
-        future.get();
+        HelpWhileWaiting(future);
     }
 
 private:
@@ -166,7 +161,25 @@ private:
 
     WorkQueue m_queue;
     core::TVector<core::Thread> m_workers;
+
+    static thread_local TaskSystem* s_workerSystem;
 };
 using TaskSystemPtr = TReferencePtr<TaskSystem>;
 
+inline void TaskHandle::Wait() const
+{
+    if (!p.get())
+    {
+        return;
+    }
+    TaskSystem* sys = TaskSystem::GetCurrentWorkerSystem();
+    if (sys != nullptr)
+    {
+        sys->HelpWhileWaiting(p->GetFuture());
+    }
+    else
+    {
+        p->GetFuture().wait();
+    }
+}
 }

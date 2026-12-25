@@ -1,8 +1,12 @@
 #include "core/task/TaskSystem.hpp"
+#include <chrono>
+#include <thread>
 #include <utility>
 
 namespace slug::core
 {
+
+thread_local TaskSystem* TaskSystem::s_workerSystem = nullptr;
 
 TaskSystem::TaskSystem(const Desc& desc)
     : m_desc(desc)
@@ -41,6 +45,7 @@ void TaskSystem::Initialize()
 
 void TaskSystem::WorkerMain()
 {
+    s_workerSystem = this;
     for (;;)
     {
         // キューに積まれたタスクを順次実行
@@ -61,11 +66,44 @@ void TaskSystem::WorkerMain()
 
         task->Run(*this);
     }
+    s_workerSystem = nullptr;
+}
+
+TaskSystem* TaskSystem::GetCurrentWorkerSystem() noexcept
+{
+    return s_workerSystem;
+}
+
+void TaskSystem::HelpWhileWaiting(const core::TSharedFuture<void>& future)
+{
+    while (future.wait_for(std::chrono::nanoseconds(0)) != core::FutureReady)
+    {
+        TReferencePtr<Task> task;
+        if (m_queue.TryPop(task) && task.get())
+        {
+            task->Run(*this);
+        }
+        else
+        {
+            std::this_thread::yield();
+        }
+    }
 }
 
 void TaskSystem::Wait(const TaskHandle& task)
 {
-    task.Wait();
+    if (!task.p.get())
+    {
+        return;
+    }
+    if (s_workerSystem != nullptr)
+    {
+        HelpWhileWaiting(task.p->GetFuture());
+    }
+    else
+    {
+        task.p->GetFuture().wait();
+    }
 }
 
 bool TaskSystem::Cancel(const TaskHandle& task)
