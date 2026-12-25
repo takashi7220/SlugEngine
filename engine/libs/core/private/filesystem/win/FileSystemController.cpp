@@ -380,16 +380,21 @@ uint32_t FileSystemController::EnumrateFilesExtension(const TVector<core::String
 String FileSystemController::GetRootPath(core::StringView rootPath)
 {
     Path currentPath(GetCurrentDirectoryImpl());
-    while (currentPath.has_parent_path()) 
+    while (true)
     {
         Path filePath = currentPath / rootPath;
-        if (CheckFileExists(filePath.string().c_str()) || CheckDirectoryExists(filePath.string().c_str())) 
+        if (CheckFileExists(filePath.string().c_str()) || CheckDirectoryExists(filePath.string().c_str()))
         {
             return String(currentPath.string().c_str());
         }
-        currentPath = currentPath.parent_path();
+        Path parent = currentPath.parent_path();
+        if (parent == currentPath)
+        {
+            break;
+        }
+        currentPath = parent;
     }
-    return GetCurrentDirectoryImpl();
+    return String();
 }
 }
 #endif

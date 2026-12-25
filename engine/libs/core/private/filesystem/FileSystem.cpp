@@ -172,7 +172,7 @@ uint32_t FileSystem::EnumrateFilesExtension(const TVector<core::StringView>& roo
 
 String FileSystem::GetRootPath(core::StringView searchPath)
 {
-    return GetController()->GetRootPath();
+    return GetController()->GetRootPath(searchPath);
 }
 
 void FileSystem::BindController(IFileSystemController* controller)
