@@ -113,3 +113,4 @@ superseded_by: "0020"      # 置換のときだけ書く
 | [0030](0030-ai-from-github-comments.md) | GitHub のコメントからAIに作業を頼めるようにする | technology | ai, harness, ci, autonomy | accepted |
 | [0031](0031-auto-merge-simple-bug-fixes.md) | 条件を満たす不具合の修正だけを、自動で取り込む | technology | ai, harness, ci, autonomy | accepted |
 | [0032](0032-separate-ai-and-ci-runners.md) | AIの作業と CI を、同じPCの別のランナーで動かす | technology | ai, harness, ci | accepted |
+| [0033](0033-utf8-internal-encoding.md) | 内部の文字コードを UTF-8 とし、変換に Win32 API を使う | technology | platform, language, architecture | proposed |

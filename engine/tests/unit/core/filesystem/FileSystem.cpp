@@ -147,6 +147,19 @@ TEST(FileSystemLinesTest, EmptyTextProducesNoLines)
 //------------------------------------------------------------------------------
 // 実ファイル入出力
 //------------------------------------------------------------------------------
+TEST_F(FileSystemFixture, WriteTextAndReadTextRoundTripJapanesePath)
+{
+    // UTF-8 "テスト" as directory component
+    const String path = PathIn("\xe3\x83\x86\xe3\x82\xb9\xe3\x83\x88/sample.txt");
+    const String content = "\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e\n";
+
+    ASSERT_TRUE(FileSystem::WriteText(path.c_str(), content));
+
+    String readBack;
+    ASSERT_TRUE(FileSystem::ReadText(path.c_str(), readBack));
+    EXPECT_EQ(readBack, content);
+}
+
 TEST_F(FileSystemFixture, WriteTextAndReadTextRoundTrip)
 {
     const String path = PathIn("text/sample.txt");

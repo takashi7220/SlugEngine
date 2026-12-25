@@ -133,35 +133,9 @@ inline String ToString(double value)
     return str;
 }
 
-inline WString GetWstring(const char* str)
-{
-    size_t requireSize = 0;
-    size_t convertedSize = 0;
-    mbstowcs_s(&requireSize, nullptr, 0, str, 0);
-    if (requireSize == static_cast<size_t>(-1))
-    {
-        SLUG_THROW_EXCEPTION("Invalid multibyte sequence");
-    }
+WString GetWstring(StringView str);
 
-    WString wstr(requireSize, L'\0');
-    mbstowcs_s(&convertedSize, &wstr[0], requireSize, str, requireSize - 1);
-    return wstr;
-}
-
-inline String GetString(WStringView wstr)
-{
-    size_t requireSize = 0;
-    size_t convertedSize = 0;
-    wcstombs_s(&requireSize, nullptr, 0, wstr.data(), 0);
-    if (requireSize == static_cast<size_t>(-1))
-    {
-        SLUG_THROW_EXCEPTION("Invalid wide character sequence");
-    }
-
-    String str(requireSize, '\0');
-    wcstombs_s(&convertedSize, &str[0], requireSize, wstr.data(), requireSize - 1);
-    return str;
-}
+String GetString(WStringView wstr);
 
 inline core::TVector<core::String> Split(const core::String& str, const core::String& delimiter)
 {
