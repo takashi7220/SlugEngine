@@ -115,8 +115,10 @@ public:
             return f;
         }
 
-        size_t grain = (options.grain == 0) ? m_desc.workerCount * GRAIN_BIAS_RATE : options.grain;
         const size_t count = end - begin;
+        const size_t numPartitions = static_cast<size_t>(m_workerCount) * GRAIN_BIAS_RATE;
+        size_t grain =
+            (options.grain == 0) ? math::TMax(size_t(1), (count + numPartitions - 1) / numPartitions) : options.grain;
         const size_t numChunks = (count + grain - 1) / grain;
 
         // 実行完了待ちのタスクを生成
@@ -157,6 +159,7 @@ private:
 
 private:
     Desc m_desc;
+    uint32_t m_workerCount = 0;
     bool m_initialized = false;
     core::TAtomic<bool> m_stopFlag { false };
     core::TAtomic<int32_t> m_inflight { 0 };
