@@ -55,17 +55,20 @@ void WindowEventListner::SendEvent(const core::WindowEventBase* event) const
 {
     WindowID windowID = event->id;
     WindowEventType type = event->GetType();
-    if (m_callbacks.find(windowID) != m_callbacks.end())
+    auto windowIt = m_callbacks.find(windowID);
+    if (windowIt == m_callbacks.end())
     {
-        auto& callbacksPerWindow = m_callbacks.find(windowID)->second;
-        if (callbacksPerWindow.find(type) != callbacksPerWindow.end())
-        {
-            auto& callbacksPerEvent = callbacksPerWindow.find(type)->second;
-            for (const auto& callback : callbacksPerEvent)
-            {
-                callback.second(event);
-            }
-        }
+        return;
+    }
+    auto eventIt = windowIt->second.find(type);
+    if (eventIt == windowIt->second.end())
+    {
+        return;
+    }
+    CallbackMapPerEvent callbacksCopy = eventIt->second;
+    for (const auto& callback : callbacksCopy)
+    {
+        callback.second(event);
     }
 }
 }
