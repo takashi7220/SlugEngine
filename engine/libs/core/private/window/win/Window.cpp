@@ -562,6 +562,8 @@ void Window::CreateWindowInternal(const IWindow::Desc& desc)
     }
     GetWindowRect(m_hwnd, &m_windowedRect);
     SetWindowMode(desc.mode, desc.initialMonitor.c_str());
+    SetWindowPos(
+        m_hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
 
     if (desc.position.has_value())
     {
@@ -660,7 +662,7 @@ bool Window::ShouldSendEvent(WindowEventType type) const
 
 bool Window::SetWindowModeInternal(WindowMode mode, const MonitorInfo& info)
 {
-    if (mode != m_mode)
+    if (mode == m_mode)
     {
         return true;
     }
@@ -671,18 +673,35 @@ bool Window::SetWindowModeInternal(WindowMode mode, const MonitorInfo& info)
         m_windowedMonitor = GetCurrentMonitor();
         ApplyBorderless(info);
         m_mode = mode;
+        if (ShouldSendEvent(WindowEventType::WindowModeChanged))
+        {
+            WindowModeChangedEvent event(GetWindowID(), m_mode, info);
+            m_eventCallback(&event);
+        }
         return true;
     }
     else if (mode == WindowMode::Windowed)
     {
         RestoreWindowedFromBorderless();
         m_mode = mode;
+        if (ShouldSendEvent(WindowEventType::WindowModeChanged))
+        {
+            WindowModeChangedEvent event(GetWindowID(), m_mode, GetCurrentMonitorInfo());
+            m_eventCallback(&event);
+        }
         return true;
     }
     else if (mode == WindowMode::ExclusiveFullscreen)
     {
-        RestoreWindowedFromBorderless();
+        GetWindowRect(m_hwnd, &m_windowedRect);
+        m_windowedMonitor = GetCurrentMonitor();
+        ApplyBorderless(info);
         m_mode = mode;
+        if (ShouldSendEvent(WindowEventType::WindowModeChanged))
+        {
+            WindowModeChangedEvent event(GetWindowID(), m_mode, info);
+            m_eventCallback(&event);
+        }
         return true;
     }
 
