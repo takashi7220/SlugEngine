@@ -176,15 +176,28 @@ TEST(CommandService, ExecuteCommand_UnknownCommand_ReturnsFalse)
     EXPECT_FALSE(result);
 }
 
-TEST(CommandService, ExecuteCommand_EmptyArgs_ReturnsFalse)
+TEST(CommandService, ExecuteCommand_EmptyArgs_MissingRequired_ReturnsFalse)
 {
     ServiceProvider provider;
     provider.AddSingleton<CommandService>();
     auto service = provider.GetService<CommandService>();
 
-    bool result = service->ExecuteCommand(provider, SLUG_NAMEOF(TestCommandB), MakeArgs({}));
+    // TestCommandA は input_file が必須のため、引数なしでは失敗する
+    bool result = service->ExecuteCommand(provider, SLUG_NAMEOF(TestCommandA), MakeArgs({}));
 
     EXPECT_FALSE(result);
+}
+
+TEST(CommandService, ExecuteCommand_EmptyArgs_NoRequiredOption_ReturnsTrue)
+{
+    ServiceProvider provider;
+    provider.AddSingleton<CommandService>();
+    auto service = provider.GetService<CommandService>();
+
+    // TestCommandB は必須オプションなし。引数なしでも実行できる
+    bool result = service->ExecuteCommand(provider, SLUG_NAMEOF(TestCommandB), MakeArgs({}));
+
+    EXPECT_TRUE(result);
 }
 
 TEST(CommandService, ExecuteCommand_NoRequiredOption_SucceedsForOptionalOnlyCommand)

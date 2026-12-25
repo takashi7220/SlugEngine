@@ -56,11 +56,6 @@ bool CommandService::ExecuteCommand(ServiceProvider& serviceProvider, CommandID 
 
 bool CommandService::ExecuteCommand(ServiceProvider& serviceProvider, core::StringView commandName, const core::TVector<core::String>& args)
 {
-    if (args.empty())
-    {
-        return false;
-    }
-
     auto command = GetCommand(commandName);
     if (command)
     {
