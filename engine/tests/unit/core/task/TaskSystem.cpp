@@ -582,6 +582,58 @@ TEST(TaskSystem, ParallelFor_ZeroWorkerCount_DoesNotCrash)
     }
 }
 
+// Terminate → Initialize → Launch で、タスクが正常に実行されること。
+TEST(TaskSystem, Reinitialize_AfterTerminate_ExecutesTask)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        TaskSystem sys({ .workerCount = 2 });
+
+        std::atomic<int> first { 0 };
+        auto h1 = sys.Launch([&]
+        {
+            first.store(1, std::memory_order_release);
+        });
+        sys.Wait(h1);
+        EXPECT_EQ(first.load(std::memory_order_acquire), 1);
+
+        sys.Terminate();
+
+        sys.Initialize();
+
+        std::atomic<int> second { 0 };
+        auto h2 = sys.Launch([&]
+        {
+            second.store(2, std::memory_order_release);
+        });
+        sys.Wait(h2);
+        EXPECT_EQ(second.load(std::memory_order_acquire), 2);
+        EXPECT_FALSE(h2.Canceled());
+        EXPECT_TRUE(h2.Completed());
+    }
+}
+
+// Terminate 後に Initialize せずに Launch したとき、キャンセル済みのハンドルが返ること。
+TEST(TaskSystem, Launch_AfterTerminate_ReturnsCanceledHandle)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        TaskSystem sys({ .workerCount = 2 });
+        sys.Terminate();
+
+        std::atomic<bool> ran { false };
+        auto h = sys.Launch([&]
+        {
+            ran.store(true, std::memory_order_release);
+        });
+
+        EXPECT_TRUE(h.Canceled());
+        EXPECT_TRUE(h.Completed());
+        EXPECT_NO_THROW(sys.Wait(h));
+        EXPECT_FALSE(ran.load(std::memory_order_acquire));
+    }
+}
+
 // タスクを一度も積まずに破棄してもワーカーが確実に終了すること。
 TEST(TaskSystem, DestructionWithoutAnyTaskTerminatesCleanly)
 {
