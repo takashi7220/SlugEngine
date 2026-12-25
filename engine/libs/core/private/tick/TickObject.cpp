@@ -4,6 +4,11 @@
 namespace slug::core
 {
 
+TickObject::~TickObject()
+{
+    m_primaryTickFunction->target = nullptr;
+}
+
 TickObject::TickObject(RuntimeID id)
 {
     m_primaryTickFunction.reset(NewObject<TickFunction>());

@@ -45,6 +45,7 @@ public:
     double preTickTime = 0.0;
     float tickInterval = 0.0f;
 
+    virtual ~TickFunction();
     virtual void Execute(const TickParam& param);
     void AddDependency(TickFunction* function);
     void DeleteDependency(RuntimeID id);

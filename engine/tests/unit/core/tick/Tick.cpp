@@ -530,6 +530,65 @@ TEST(TickManagerTest, ExecuteDoesNotLeaveTaskSystemReferencesBehind)
     }
 }
 
+// issue #12: 登録後に破棄した TickObject の Tick が呼ばれないこと。
+TEST(TickManagerTest, DestroyedObjectIsNotTicked)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        auto sys = MakeTaskSystem();
+        TickManager manager(sys.get());
+        int tickCount = 0;
+
+        {
+            class CountTickObject : public TickObject
+            {
+            public:
+                CountTickObject(int& c)
+                    : TickObject()
+                    , counter(c)
+                {
+                }
+                void Tick(const TickParam&) override
+                {
+                    counter++;
+                }
+                int& counter;
+            };
+            CountTickObject obj(tickCount);
+            manager.Register(obj.GetPrimaryTickFunction());
+        }
+
+        auto param = MakeParam(sys);
+        manager.Execute(param);
+
+        EXPECT_EQ(tickCount, 0);
+    }
+}
+
+// issue #12: 親 TickObject を破棄した後、子を登録・実行できること。
+TEST(TickManagerTest, ChildCanExecuteAfterParentDestroyed)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        auto sys = MakeTaskSystem();
+        TickManager manager(sys.get());
+        TestTickObject child;
+
+        {
+            TestTickObject parent;
+            parent.AddPrimaryTickDependency(&child);
+            manager.Register(parent.GetPrimaryTickFunction());
+        }
+
+        manager.Register(child.GetPrimaryTickFunction());
+
+        auto param = MakeParam(sys);
+        manager.Execute(param);
+
+        EXPECT_EQ(child.tickCount, 1);
+    }
+}
+
 TEST(TickManagerTest, RepeatedExecuteIsStable)
 {
     SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)

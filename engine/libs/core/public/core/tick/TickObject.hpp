@@ -10,7 +10,7 @@ class TickObject
 {
 public:
     TickObject(RuntimeID id = {});
-    virtual ~TickObject() = default;
+    virtual ~TickObject();
     virtual void Tick(const TickParam& tickParam) = 0;
     void AddPrimaryTickDependency(TickObject* object);
     void DeletePrimaryTickDependency(RuntimeID id);
