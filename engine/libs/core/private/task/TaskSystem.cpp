@@ -27,6 +27,7 @@ void TaskSystem::Initialize()
     {
         workerCount = std::max(1u, core::Thread::hardware_concurrency());
     }
+    m_workerCount = workerCount;
 
     // スレッドを生成
     m_workers.reserve(workerCount);

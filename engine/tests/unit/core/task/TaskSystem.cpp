@@ -526,6 +526,62 @@ TEST(TaskSystem, RepeatedConstructionAndDestructionTerminatesCleanly)
     }
 }
 
+// grain=0 のとき、要素数が workerCount * GRAIN_BIAS_RATE 以下でも複数チャンクに分割されること。
+TEST(TaskSystem, ParallelFor_DefaultGrain_IsParallelized)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        constexpr uint32_t workerCount = 4;
+        TaskSystem sys({ .workerCount = workerCount });
+
+        const size_t N = workerCount * TaskSystem::GRAIN_BIAS_RATE; // 16
+        std::atomic<int> maxConcurrent { 0 };
+        std::atomic<int> current { 0 };
+        Mutex m;
+        TVector<size_t> threadIds;
+
+        sys.ParallelFor(0, N, ParallelForOptions {}, [&](size_t /*i*/)
+        {
+            current.fetch_add(1, std::memory_order_acq_rel);
+            int snap = current.load(std::memory_order_acquire);
+            int prev = maxConcurrent.load(std::memory_order_acquire);
+            while (snap > prev && !maxConcurrent.compare_exchange_weak(prev, snap, std::memory_order_acq_rel))
+            {
+            }
+
+            {
+                std::scoped_lock lk(m);
+                threadIds.push_back(std::hash<std::thread::id> {}(std::this_thread::get_id()));
+            }
+            current.fetch_sub(1, std::memory_order_acq_rel);
+        });
+
+        // 複数スレッドが使われたことを確認する
+        std::sort(threadIds.begin(), threadIds.end());
+        threadIds.erase(std::unique(threadIds.begin(), threadIds.end()), threadIds.end());
+        EXPECT_GT(threadIds.size(), 1u) << "grain=0 のとき複数スレッドで実行されるべき";
+    }
+}
+
+// workerCount=0（自動）で grain=0 の ParallelFor がゼロ除算せず正常に動作すること。
+TEST(TaskSystem, ParallelFor_ZeroWorkerCount_DoesNotCrash)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        TaskSystem sys({ .workerCount = 0 });
+        const size_t N = 64;
+        std::vector<int> v(N, 0);
+        EXPECT_NO_THROW(sys.ParallelFor(0, N, ParallelForOptions {}, [&](size_t i)
+        {
+            v[i] = static_cast<int>(i);
+        }));
+        for (size_t i = 0; i < N; ++i)
+        {
+            EXPECT_EQ(v[i], static_cast<int>(i));
+        }
+    }
+}
+
 // タスクを一度も積まずに破棄してもワーカーが確実に終了すること。
 TEST(TaskSystem, DestructionWithoutAnyTaskTerminatesCleanly)
 {
