@@ -61,6 +61,27 @@ TEST(ArchiverSerializerTest, BinaryRoundTrip_NestedObject)
     EXPECT_EQ(src, dst);
 }
 
+TEST(ArchiverSerializerTest, BinaryRoundTrip_InheritanceBaseClass_NestedObjectInBase)
+{
+    DerivedWithNestedBase src;
+    src.inner.v = 1;
+    src.after = 2;
+    src.own = 3;
+
+    const DerivedWithNestedBase dst = round_trip_binary(src);
+    EXPECT_EQ(src, dst);
+}
+
+TEST(ArchiverSerializerTest, BinaryRoundTrip_InheritanceBaseClass_FieldBeforeBase)
+{
+    DerivedWithFieldBeforeBase src;
+    src.own = 3;
+    src.b = 7;
+
+    const DerivedWithFieldBeforeBase dst = round_trip_binary(src);
+    EXPECT_EQ(src, dst);
+}
+
 TEST(ArchiverSerializerTest, BinaryRoundTrip_InheritanceBaseClass)
 {
     Character src;
