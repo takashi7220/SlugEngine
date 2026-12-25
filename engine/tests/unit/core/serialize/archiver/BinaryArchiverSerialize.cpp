@@ -199,6 +199,23 @@ TEST(ArchiverSerializerTest, BinaryRoundTrip_Hero_Empty)
     EXPECT_EQ(src, dst);
 }
 
+TEST(ArchiverSerializerTest, BinaryRoundTrip_Double_Precision)
+{
+    const double src = 0.123456789012345;
+    TVector<uint8_t> buffer;
+    {
+        BinaryOutputArchive oar(buffer);
+        double val = src;
+        oar.Value(val);
+    }
+    double dst = 0.0;
+    {
+        BinaryInputArchive iar(buffer);
+        iar.Value(dst);
+    }
+    EXPECT_EQ(src, dst);
+}
+
 TEST(ArchiverSerializerTest, BinaryInput_ThrowsOnBufferOverrun)
 {
     TVector<uint8_t> invalidBuffer = { 0x01, 0x02 };

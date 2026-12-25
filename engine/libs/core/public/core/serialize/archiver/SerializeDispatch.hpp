@@ -26,14 +26,9 @@ void DispatchSerialize(Archive& ar, const T& value)
     }
     else
     {
-        static_assert(
-            has_member_serialize<Archive, T>::value ||
-            has_non_member_serialize<Archive, T>::value ||
-            is_arithmetic_or_enum_v<T> ||
-            !is_string_v<T> ||
-            !is_vector_v<T>,
-            "Type is not serializable for output archive."
-        );
+        static_assert(has_member_serialize<Archive, T>::value || has_non_member_serialize<Archive, T>::value ||
+                is_arithmetic_or_enum_v<T> || is_string_v<T> || is_vector_v<T>,
+            "Type is not serializable for output archive.");
 
         Serialize(ar, value);
     }

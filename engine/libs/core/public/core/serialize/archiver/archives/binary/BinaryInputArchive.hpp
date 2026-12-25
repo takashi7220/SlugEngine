@@ -65,7 +65,7 @@ public:
     }
 
     template<FloatType T>
-    float ReadFloating()
+    T ReadFloating()
     {
         T value = 0;
         ReadBytes(value);
@@ -85,7 +85,7 @@ private:
     template<typename T>
     void ReadBytes(T& value)
     {
-        if (m_offset + sizeof(T) > m_buffer.size())
+        if (sizeof(T) > m_buffer.size() - m_offset)
         {
             SLUG_THROW_EXCEPTION("BinaryInputArchive: buffer overrun.");
         }
@@ -96,7 +96,7 @@ private:
 
     void ReadBytes(void* dst, std::size_t size)
     {
-        if (m_offset + size > m_buffer.size())
+        if (size > m_buffer.size() - m_offset)
         {
             SLUG_THROW_EXCEPTION("BinaryInputArchive: buffer overrun.");
         }
