@@ -1,4 +1,5 @@
 #include "core/command/CommandParser.hpp"
+#include <cstdlib>
 
 namespace slug::core
 {
@@ -27,19 +28,35 @@ CommandParser::ParseResult CommandParser::Parse(const core::TVector<core::String
     core::TVector<core::String> args = {};
     for (const auto& arg : inArgs)
     {
-        core::StringUtility::Split(arg, "=", args);
+        auto eqPos = arg.find('=');
+        if (eqPos != core::String::npos)
+        {
+            args.push_back(arg.substr(0, eqPos));
+            args.push_back(arg.substr(eqPos + 1));
+        }
+        else
+        {
+            args.push_back(arg);
+        }
     }
 
     OptionValue* currentValue = nullptr;
     for (const auto& arg : args)
     {
-        if (arg[0] == '-' || arg[0] == '/')
+        bool tryAsOption = !arg.empty() && (arg[0] == '-' || arg[0] == '/');
+        if (tryAsOption && currentValue && currentValue->definition.takeValue && currentValue->values.empty())
         {
-            if (arg[1] == '-')
+            tryAsOption = false;
+        }
+
+        if (tryAsOption)
+        {
+            if (arg.size() > 1 && arg[1] == '-')
             {
                 // long name
                 currentValue = FindOptionValue(arg.substr(2));
-            } else
+            }
+            else
             {
                 // short name
                 currentValue = FindOptionValue(arg.substr(1, 1));
@@ -55,7 +72,7 @@ CommandParser::ParseResult CommandParser::Parse(const core::TVector<core::String
             currentValue->values.push_back(arg);
         }
 
-        if(!currentValue)
+        if (!currentValue)
         {
             result.resultType = ResultType::InvalidOption;
             result.errors.push_back(core::StringUtility::Snprintf("Invalid option: %s", arg.c_str()));
@@ -84,7 +101,8 @@ CommandParser::OptionValue* CommandParser::FindOptionValue(core::StringView arg)
 {
     for (auto& value : m_optionValues)
     {
-        if (core::StringUtility::IsEqual(arg.data(), value.definition.longName.c_str()) || (arg[0] == value.definition.shortName))
+        if (core::StringUtility::IsEqual(arg.data(), value.definition.longName.c_str()) ||
+            (arg.size() == 1 && arg[0] == value.definition.shortName))
         {
             return &value;
         }
@@ -113,6 +131,28 @@ bool CommandParser::HasOptionValue(core::StringView arg) const
     return FindOptionValue(arg) != nullptr;
 }
 
+namespace
+{
+bool IsValidIntegerString(const core::String& s)
+{
+    if (s.empty()) return false;
+    size_t i = 0;
+    if (s[i] == '-' || s[i] == '+') ++i;
+    if (i == s.size()) return false;
+    for (; i < s.size(); ++i)
+        if (s[i] < '0' || s[i] > '9') return false;
+    return true;
+}
+
+bool IsValidFloatString(const core::String& s)
+{
+    if (s.empty()) return false;
+    char* end = nullptr;
+    std::strtof(s.c_str(), &end);
+    return end != s.c_str() && end == s.c_str() + s.size();
+}
+} // namespace
+
 void CommandParser::CheckCommandValue(ParseResult& result) const
 {
     for (const auto& value : m_optionValues)
@@ -139,6 +179,24 @@ void CommandParser::CheckCommandValue(ParseResult& result) const
         {
             result.resultType = ResultType::InvalidValue;
             result.errors.push_back(core::StringUtility::Snprintf("Multiple values not allowed for option: %s", value.definition.longName.c_str()));
+        }
+
+        if (value.enable && !value.values.empty())
+        {
+            for (const auto& v : value.values)
+            {
+                bool valid = true;
+                if (value.definition.valueType == OptionValueType::Integer)
+                    valid = IsValidIntegerString(v);
+                else if (value.definition.valueType == OptionValueType::Float)
+                    valid = IsValidFloatString(v);
+                if (!valid)
+                {
+                    result.resultType = ResultType::InvalidValue;
+                    result.errors.push_back(core::StringUtility::Snprintf(
+                        "Invalid value for option: %s", value.definition.longName.c_str()));
+                }
+            }
         }
     }
 }

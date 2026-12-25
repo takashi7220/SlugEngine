@@ -231,7 +231,7 @@ TEST(CommandParserTest, Parse_TakeValueOption_MissingValue_InvalidValue)
     CommandOptions options;
     TCommandParser<CommandOptions> cmdLine(options);
 
-    // --scale を指定したが値を渡さず次のオプションが続く
+    // --scale の値として --triangulate が渡され、float として不正なため InvalidValue になる
     auto result = cmdLine.Parse(MakeArgs({"--input_file=a.txt", "--scale", "--triangulate"}));
 
     EXPECT_EQ(result.resultType, CommandParser::ResultType::InvalidValue);
@@ -268,4 +268,124 @@ TEST(CommandParserTest, BuildHelpText_ContainsAllOptionNames)
     EXPECT_NE(helpText.find("include_dirs"), String::npos);
 }
 
+// -------------------------------------------------------------------
+// 長い名前の先頭が別オプションの短い名前と一致するときの修正
+// -------------------------------------------------------------------
+
+struct PrefixConflictOptions : TCommandOptionsBase<PrefixConflictOptions>
+{
+    bool optimize { false };
+    String output {};
+
+    PrefixConflictOptions()
+    {
+        Initialize();
+    }
+
+    void RegisterDescriptorAll() override
+    {
+        SLUG_COMMAND_OPTIONS_REGISTER(PrefixConflictOptions, bool, optimize, "optimize", 'o', false, false, false, "")
+        SLUG_COMMAND_OPTIONS_REGISTER(PrefixConflictOptions, String, output, "output", 'u', false, true, false, "")
+    }
+};
+
+TEST(CommandParserTest, Parse_LongName_DoesNotMatchOtherOptionByFirstChar)
+{
+    PrefixConflictOptions options;
+    TCommandParser<PrefixConflictOptions> cmdLine(options);
+
+    auto result = cmdLine.Parse(MakeArgs({ "--output", "x" }));
+
+    EXPECT_EQ(result.resultType, CommandParser::ResultType::Success);
+    EXPECT_FALSE(options.optimize);
+    EXPECT_EQ(options.output, "x");
+}
+
+TEST(CommandParserTest, Parse_UnregisteredLongName_IsInvalidOption)
+{
+    PrefixConflictOptions options;
+    TCommandParser<PrefixConflictOptions> cmdLine(options);
+
+    auto result = cmdLine.Parse(MakeArgs({ "--ooo" }));
+
+    EXPECT_EQ(result.resultType, CommandParser::ResultType::InvalidOption);
+}
+
+// -------------------------------------------------------------------
+// = を含む値
+// -------------------------------------------------------------------
+
+TEST(CommandParserTest, Parse_ValueContainsEquals_KeepsRemainder)
+{
+    CommandOptions options;
+    TCommandParser<CommandOptions> cmdLine(options);
+
+    auto result = cmdLine.Parse(MakeArgs({ "--input_file=path=to=file" }));
+
+    EXPECT_EQ(result.resultType, CommandParser::ResultType::Success);
+    EXPECT_EQ(options.inputFile, "path=to=file");
+}
+
+// -------------------------------------------------------------------
+// 負の数・/ で始まる値
+// -------------------------------------------------------------------
+
+TEST(CommandParserTest, Parse_NegativeIntValue_Accepted)
+{
+    CommandOptions options;
+    TCommandParser<CommandOptions> cmdLine(options);
+
+    auto result = cmdLine.Parse(MakeArgs({ "--input_file=a.txt", "--max_vertices", "-1" }));
+
+    EXPECT_EQ(result.resultType, CommandParser::ResultType::Success);
+    EXPECT_EQ(options.maxVertices, -1);
+}
+
+TEST(CommandParserTest, Parse_NegativeFloatValue_Accepted)
+{
+    CommandOptions options;
+    TCommandParser<CommandOptions> cmdLine(options);
+
+    auto result = cmdLine.Parse(MakeArgs({ "--input_file=a.txt", "--scale", "-1.5" }));
+
+    EXPECT_EQ(result.resultType, CommandParser::ResultType::Success);
+    EXPECT_FLOAT_EQ(options.scale, -1.5f);
+}
+
+TEST(CommandParserTest, Parse_SlashPrefixedStringValue_Accepted)
+{
+    CommandOptions options;
+    TCommandParser<CommandOptions> cmdLine(options);
+
+    auto result = cmdLine.Parse(MakeArgs({ "--input_file", "/path/to/file" }));
+
+    EXPECT_EQ(result.resultType, CommandParser::ResultType::Success);
+    EXPECT_EQ(options.inputFile, "/path/to/file");
+}
+
+// -------------------------------------------------------------------
+// 整数・浮動小数点の型不一致
+// -------------------------------------------------------------------
+
+TEST(CommandParserTest, Parse_InvalidIntValue_ReturnsInvalidValue)
+{
+    CommandOptions options;
+    TCommandParser<CommandOptions> cmdLine(options);
+
+    auto result = cmdLine.Parse(MakeArgs({ "--input_file=a.txt", "--max_vertices=abc" }));
+
+    EXPECT_EQ(result.resultType, CommandParser::ResultType::InvalidValue);
+    EXPECT_FALSE(result.errors.empty());
+}
+
+TEST(CommandParserTest, Parse_InvalidFloatValue_ReturnsInvalidValue)
+{
+    CommandOptions options;
+    TCommandParser<CommandOptions> cmdLine(options);
+
+    auto result = cmdLine.Parse(MakeArgs({ "--input_file=a.txt", "--scale=abc" }));
+
+    EXPECT_EQ(result.resultType, CommandParser::ResultType::InvalidValue);
+    EXPECT_FALSE(result.errors.empty());
+}
 }
