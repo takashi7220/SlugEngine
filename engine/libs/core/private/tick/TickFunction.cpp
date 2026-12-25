@@ -106,7 +106,10 @@ void TickFunction::CleanDependents()
 bool TickFunction::CheckAndUpdateInterval(double currentTime)
 {
     bool enableTick = (currentTime - preTickTime) >= tickInterval;
-    preTickTime = currentTime;
+    if (enableTick)
+    {
+        preTickTime = currentTime;
+    }
     return enableTick;
 }
 
