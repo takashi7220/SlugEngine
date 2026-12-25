@@ -363,3 +363,19 @@ TEST_F(FileSystemFixture, PathUtilityCreateDirectoryReturnsFalseWhenAlreadyExist
     // 既存ディレクトリに対しては新規作成が行われないため false。
     EXPECT_FALSE(PathUtility::CreateDirectory(dir));
 }
+
+//------------------------------------------------------------------------------
+// GetRootPath
+//------------------------------------------------------------------------------
+TEST(FileSystemGetRootPathTest, ReturnsEmptyWhenMarkerNotFound)
+{
+    const String result = FileSystem::GetRootPath("__slug_nonexistent_marker_12345__");
+    EXPECT_EQ(result, "");
+}
+
+TEST(FileSystemGetRootPathTest, FindsAncestorDirectoryContainingMarker)
+{
+    // CLAUDE.md はリポジトリの直下にあり、カレントディレクトリから辿れる。
+    const String result = FileSystem::GetRootPath("CLAUDE.md");
+    EXPECT_NE(result, "");
+}
