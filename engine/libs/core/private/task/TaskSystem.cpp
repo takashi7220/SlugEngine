@@ -22,6 +22,8 @@ void TaskSystem::Initialize()
         return;
     }
 
+    m_stopFlag.store(false, core::MemoryOrderRelease);
+
     uint32_t workerCount = m_desc.workerCount;
     if (workerCount == 0)
     {
@@ -77,6 +79,12 @@ bool TaskSystem::Cancel(const TaskHandle& task)
 TaskHandle TaskSystem::Launch(Task::Func func, std::span<const TaskHandle> prerequisites, TaskPriority priority)
 {
     TReferencePtr<Task> newTask = TReferencePtr<Task>(NewObject<Task>(func, priority));
+
+    if (m_stopFlag.load(core::MemoryOrderAcquire))
+    {
+        newTask->Cancel();
+        return TaskHandle(std::move(newTask));
+    }
     newTask->pending.store(static_cast<int32_t>(prerequisites.size()), core::MemoryOrderRelease);
     bool shouldCancel = false;
 
