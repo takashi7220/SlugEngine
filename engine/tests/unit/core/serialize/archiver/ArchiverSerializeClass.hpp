@@ -448,6 +448,147 @@ struct Hero : Actor
     }
 };
 
+// 基底クラスが入れ子オブジェクト + 後続フィールドを持つ場合のテスト用
+struct InnerObj
+{
+    int v = 0;
+
+    template<typename Archive>
+    void Serialize(Archive& ar) const
+    {
+        ar.BeginObject();
+        ar.Field("v", v);
+        ar.EndObject();
+    }
+
+    template<typename Archive>
+    void Deserialize(Archive& ar)
+    {
+        ar.BeginObject();
+        ar.Field("v", v);
+        ar.EndObject();
+    }
+
+    bool operator==(const InnerObj& rhs) const
+    {
+        return v == rhs.v;
+    }
+};
+
+struct BaseWithNestedAndAfter
+{
+    InnerObj inner;
+    int after = 0;
+
+    template<typename Archive>
+    void Serialize(Archive& ar) const
+    {
+        ar.BeginObject();
+        ar.Field("inner", inner);
+        ar.Field("after", after);
+        ar.EndObject();
+    }
+
+    template<typename Archive>
+    void Deserialize(Archive& ar)
+    {
+        ar.BeginObject();
+        ar.Field("inner", inner);
+        ar.Field("after", after);
+        ar.EndObject();
+    }
+
+    bool operator==(const BaseWithNestedAndAfter& rhs) const
+    {
+        return inner == rhs.inner && after == rhs.after;
+    }
+};
+
+// BaseClass の前にフィールドがある派生クラスのテスト用
+struct BaseWithSingleInt
+{
+    int b = 0;
+
+    template<typename Archive>
+    void Serialize(Archive& ar) const
+    {
+        ar.BeginObject();
+        ar.Field("b", b);
+        ar.EndObject();
+    }
+
+    template<typename Archive>
+    void Deserialize(Archive& ar)
+    {
+        ar.BeginObject();
+        ar.Field("b", b);
+        ar.EndObject();
+    }
+
+    bool operator==(const BaseWithSingleInt& rhs) const
+    {
+        return b == rhs.b;
+    }
+};
+
+struct DerivedWithNestedBase : BaseWithNestedAndAfter
+{
+    int own = 0;
+
+    template<typename Archive>
+    void Serialize(Archive& ar) const
+    {
+        ar.BeginObject();
+        ar.BaseClass(core::base_class<BaseWithNestedAndAfter>(*this));
+        ar.Field("own", own);
+        ar.EndObject();
+    }
+
+    template<typename Archive>
+    void Deserialize(Archive& ar)
+    {
+        ar.BeginObject();
+        ar.BaseClass(core::base_class<BaseWithNestedAndAfter>(*this));
+        ar.Field("own", own);
+        ar.EndObject();
+    }
+
+    bool operator==(const DerivedWithNestedBase& rhs) const
+    {
+        return static_cast<const BaseWithNestedAndAfter&>(*this) == static_cast<const BaseWithNestedAndAfter&>(rhs) &&
+            own == rhs.own;
+    }
+};
+
+struct DerivedWithFieldBeforeBase : BaseWithSingleInt
+{
+    int own = 0;
+
+    template<typename Archive>
+    void Serialize(Archive& ar) const
+    {
+        ar.BeginObject();
+        ar.Field("own", own);
+        ar.BaseClass(core::base_class<BaseWithSingleInt>(*this));
+        ar.EndObject();
+    }
+
+    template<typename Archive>
+    void Deserialize(Archive& ar)
+    {
+        ar.BeginObject();
+        ar.Field("own", own);
+        ar.BaseClass(core::base_class<BaseWithSingleInt>(*this));
+        ar.EndObject();
+    }
+
+    bool operator==(const DerivedWithFieldBeforeBase& rhs) const
+    {
+        return static_cast<const BaseWithSingleInt&>(*this) == static_cast<const BaseWithSingleInt&>(rhs) &&
+            own == rhs.own;
+    }
+};
+
 struct Character : Entity
 {
     core::String name;

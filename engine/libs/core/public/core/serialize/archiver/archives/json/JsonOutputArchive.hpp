@@ -22,6 +22,7 @@ class JsonOutputArchive : public OutputArchive<JsonOutputArchive>
         Kind kind;
         JsonValue value;
         String pendingKey;
+        bool isMerge = false;
     };
 
 public:
@@ -38,27 +39,28 @@ public:
 
     virtual void BeginObject() override
     {
-        // オブジェクトフレーム内かつ pendingKey が空 = 基底クラスのインライン展開
-        if (!m_stack.empty() &&
-            m_stack.back().kind == Frame::Kind::Object &&
-            m_stack.back().pendingKey.empty())
-        {
-            ++m_mergeDepth;
-            return;
-        }
-        m_stack.push_back({ Frame::Kind::Object, JsonValue(JsonValue::Object{}), {} });
+        // pendingKey が空でオブジェクト内 = 基底クラスのインライン展開
+        const bool isMerge =
+            !m_stack.empty() && m_stack.back().kind == Frame::Kind::Object && m_stack.back().pendingKey.empty();
+        m_stack.push_back({ Frame::Kind::Object, JsonValue(JsonValue::Object {}), {}, isMerge });
     }
 
     virtual void EndObject() override
     {
-        if (m_mergeDepth > 0)
+        Frame completed = std::move(m_stack.back());
+        m_stack.pop_back();
+
+        if (completed.isMerge)
         {
-            --m_mergeDepth;
+            Frame& parent = m_stack.back();
+            for (auto& entry : completed.value.AsObject())
+            {
+                parent.value.AsObject().emplace(entry.first, std::move(entry.second));
+            }
             return;
         }
-        JsonValue completed = std::move(m_stack.back().value);
-        m_stack.pop_back();
-        AttachValue(std::move(completed));
+
+        AttachValue(std::move(completed.value));
     }
 
     virtual void BeginField(core::StringView name) override
@@ -68,6 +70,7 @@ public:
 
     virtual void EndField() override
     {
+        m_stack.back().pendingKey.clear();
     }
 
     virtual void BeginArray(size_t) override
@@ -135,7 +138,6 @@ private:
     core::String&        m_buffer;
     JsonValue            m_root;
     core::TVector<Frame> m_stack;
-    size_t               m_mergeDepth = 0;
     int                  m_indentSpaces;
 };
 
