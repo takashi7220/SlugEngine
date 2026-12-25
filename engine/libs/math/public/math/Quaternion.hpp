@@ -162,13 +162,14 @@ struct Quaternion
 
     void SetRotation(const Vector3& axis, ValueType angle, bool degree = true)
     {
+        Vector3 normalizedAxis = axis.Normalize();
         ValueType radius = degree ? Deg2Rad(angle) : angle;
         ValueType half = radius * 0.5f;
         ValueType s = math::Sin(half);
         ValueType c = math::Cos(half);
-        x = axis.x * s;
-        y = axis.y * s;
-        z = axis.z * s;
+        x = normalizedAxis.x * s;
+        y = normalizedAxis.y * s;
+        z = normalizedAxis.z * s;
         w = c;
     }
 

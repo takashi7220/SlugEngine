@@ -66,33 +66,33 @@ inline U TLerp(T a, T b, U r)
     return rate1 * static_cast<U>(a) + rate0 * static_cast<U>(b);
 }
 
-template<NumericType T>
+template<FloatingType T>
 inline T Rad2Deg(T rad)
 {
     T deg = rad * static_cast<T>(180);
     return deg / static_cast<T>(SLUG_F64_PI);
 }
 
-template<NumericType T>
+template<FloatingType T>
 inline T Deg2Rad(T deg)
 {
     T rad = deg / static_cast<T>(180);
     return rad * static_cast<T>(SLUG_F64_PI);
 }
 
-template<NumericType T>
+template<FloatingType T>
 inline T Cos(T radians)
 {
     return static_cast<T>(std::cos(static_cast<double>(radians)));
 }
 
-template<NumericType T>
+template<FloatingType T>
 inline T Sin(T radians)
 {
     return static_cast<T>(std::sin(static_cast<double>(radians)));
 }
 
-template<NumericType T>
+template<FloatingType T>
 inline T Tan(T radians)
 {
     return static_cast<T>(std::tan(static_cast<double>(radians)));

@@ -120,6 +120,36 @@ TEST(MathFuncs, TLerpInterpolates)
 }
 
 // ===============================
+// Deg2Rad / Rad2Deg
+// ===============================
+TEST(MathFuncs, Deg2Rad_CommonAngles)
+{
+    EXPECT_NEAR(Deg2Rad(0.0f), 0.0f, near_tol<float>());
+    EXPECT_NEAR(Deg2Rad(90.0f), SLUG_F32_PI / 2.0f, 1e-6f);
+    EXPECT_NEAR(Deg2Rad(180.0f), SLUG_F32_PI, 1e-6f);
+    EXPECT_NEAR(Deg2Rad(360.0f), 2.0f * SLUG_F32_PI, 1e-6f);
+
+    EXPECT_NEAR(Deg2Rad(90.0), SLUG_F64_PI / 2.0, 1e-14);
+    EXPECT_NEAR(Deg2Rad(180.0), SLUG_F64_PI, 1e-14);
+}
+
+TEST(MathFuncs, Rad2Deg_CommonAngles)
+{
+    EXPECT_NEAR(Rad2Deg(0.0f), 0.0f, near_tol<float>());
+    EXPECT_NEAR(Rad2Deg(SLUG_F32_PI / 2.0f), 90.0f, 1e-5f);
+    EXPECT_NEAR(Rad2Deg(SLUG_F32_PI), 180.0f, 1e-5f);
+
+    EXPECT_NEAR(Rad2Deg(SLUG_F64_PI / 2.0), 90.0, 1e-12);
+    EXPECT_NEAR(Rad2Deg(SLUG_F64_PI), 180.0, 1e-12);
+}
+
+TEST(MathFuncs, Deg2Rad_Rad2Deg_RoundTrip)
+{
+    EXPECT_NEAR(Rad2Deg(Deg2Rad(45.0f)), 45.0f, 1e-5f);
+    EXPECT_NEAR(Deg2Rad(Rad2Deg(1.0f)), 1.0f, 1e-6f);
+}
+
+// ===============================
 // 三角関数 Sin/Cos/Tan
 // ===============================
 TEST(MathFuncs, TrigFunctionsBasic)
