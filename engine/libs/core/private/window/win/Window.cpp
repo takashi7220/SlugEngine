@@ -42,7 +42,12 @@ Window::Window()
 
 Window::~Window()
 {
-
+    if (m_hwnd)
+    {
+        SetWindowLongPtr(m_hwnd, GWLP_USERDATA, 0);
+        DestroyWindow(m_hwnd);
+        m_hwnd = nullptr;
+    }
 }
 
 String Window::GetTitle() const
@@ -259,6 +264,7 @@ void Window::RequestSwapchainRecreate()
 
 void Window::HandleMessage(UINT msg, WPARAM wp, LPARAM lp, LRESULT& outResult, bool& handled)
 {
+    TReferencePtr<IWindow> selfRef(this);
     switch (msg)
     {
     case WM_CLOSE:
@@ -273,7 +279,7 @@ void Window::HandleMessage(UINT msg, WPARAM wp, LPARAM lp, LRESULT& outResult, b
             {
                 this->Destroy();
             }
-            handled = m_autoDestroyOnClose;
+            handled = true;
             outResult = 0;
             return;
         }
