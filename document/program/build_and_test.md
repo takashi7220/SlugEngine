@@ -54,10 +54,12 @@
 
 `.github/workflows/ci.yml` から `ci.bat pr` と `ci.bat nightly` を呼びます。使い始めるときは、次を行います。
 
-1. 物理PCに、GitHub Actions のセルフホストランナーを `slug-engine` のラベルを付けて登録する。作業フォルダは、開発で使うフォルダと分ける
+1. 物理PCに、GitHub Actions のセルフホストランナーを登録する。作業フォルダは、開発で使うフォルダと分ける
+   - CI 用には `slug-engine`、AIの作業用（[github_ai.md](github_ai.md)）には `slug-ai` のラベルを付ける。1つのランナーに両方を付けない
+   - 2つは同じPCの別のフォルダに置き、別の名前で登録する。どちらも起動しておく（[ADR 0032](../adr/0032-separate-ai-and-ci-runners.md)）
    - Python と CMake が PATH にあるユーザーで動かす
    - `AppData` と一時フォルダの中に置かない。ヘッダの変更が差分ビルドで検出されず、古いままのテストが実行される
-2. ランナーの作業フォルダ（`_work\SlugEngine\SlugEngine`）にリポジトリをクローンし、外部ライブラリを一度ビルドする
+2. それぞれのランナーの作業フォルダ（`_work\SlugEngine\SlugEngine`）にリポジトリをクローンし、外部ライブラリを一度ビルドする
    - クローンの URL は `https://github.com/takashi7220/SlugEngine` にする（末尾に `.git` を付けると、`actions/checkout` が別のリポジトリとみなして中身を消す）
    - 対象は `googletest`、`google_benchmark`、`glm`、`mimalloc`
    - それぞれ `git submodule update --init engine/thirdparty/<名前>/source` の後に、`engine\thirdparty\<名前>\Install.bat` を実行する
