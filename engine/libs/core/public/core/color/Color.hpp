@@ -26,20 +26,9 @@ struct Color : public ColorBase
         :Base(list)
     {}
 
-    Color(const Color& v0) 
-    {
-        *this = ColorMethod::Equal(this->colorSpace, v0);
-    }
+    Color(const Color& v0) = default;
 
-    void operator=(const Color& v0)
-    {
-        auto ret = ColorMethod::Equal(this->colorSpace, v0);
-        this->r = ret.r;
-        this->g = ret.g;
-        this->b = ret.b;
-        this->a = ret.a;
-        this->colorSpace = ret.colorSpace;
-    }
+    Color& operator=(const Color& v0) = default;
 
     bool operator==(const Color& v0) const
     {

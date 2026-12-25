@@ -94,6 +94,7 @@ public:
             return ret;
         }
 
+        ret.colorSpace = v0.colorSpace;
         ret.r = v0.r + v1.r;
         ret.g = v0.g + v1.g;
         ret.b = v0.b + v1.b;
@@ -110,6 +111,7 @@ public:
             return ret;
         }
 
+        ret.colorSpace = v0.colorSpace;
         ret.r = v0.r - v1.r;
         ret.g = v0.g - v1.g;
         ret.b = v0.b - v1.b;
@@ -127,6 +129,7 @@ public:
             return ret;
         }
 
+        ret.colorSpace = v0.colorSpace;
         ret.r = v0.r * v1.r;
         ret.g = v0.g * v1.g;
         ret.b = v0.b * v1.b;
@@ -144,6 +147,7 @@ public:
             return ret;
         }
 
+        ret.colorSpace = v0.colorSpace;
         ret.r = v0.r / v1.r;
         ret.g = v0.g / v1.g;
         ret.b = v0.b / v1.b;
@@ -154,6 +158,7 @@ public:
     static ColorBase Add(const ColorBase& v0, ValueType v1)
     {
         ColorBase ret = {};
+        ret.colorSpace = v0.colorSpace;
         ret.r = v0.r + v1;
         ret.g = v0.g + v1;
         ret.b = v0.b + v1;
@@ -164,6 +169,7 @@ public:
     static ColorBase Sub(const ColorBase& v0, ValueType v1)
     {
         ColorBase ret = {};
+        ret.colorSpace = v0.colorSpace;
         ret.r = v0.r - v1;
         ret.g = v0.g - v1;
         ret.b = v0.b - v1;
@@ -174,6 +180,7 @@ public:
     static ColorBase Mul(const ColorBase& v0, ValueType v1)
     {
         ColorBase ret = {};
+        ret.colorSpace = v0.colorSpace;
         ret.r = v0.r * v1;
         ret.g = v0.g * v1;
         ret.b = v0.b * v1;
@@ -184,6 +191,7 @@ public:
     static ColorBase Div(const ColorBase& v0, ValueType v1)
     {
         ColorBase ret = {};
+        ret.colorSpace = v0.colorSpace;
         ret.r = v0.r / v1;
         ret.g = v0.g / v1;
         ret.b = v0.b / v1;
@@ -207,9 +215,10 @@ public:
             ret.a = v0.a;
             success = true;
         }
-        else 
+        else
         {
             success = ColorSpaceUtility::Convert(ret.r, ret.g, ret.b, ret.colorSpace, v0.r, v0.g, v0.b, v0.colorSpace);
+            ret.a = v0.a;
         }
 
         if(!success)
