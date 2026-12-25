@@ -211,6 +211,26 @@ TEST(TickFunctionTest, TickIntervalExecutesWhenElapsed)
     }
 }
 
+// issue #13: tickInterval がフレーム間隔より長くても、累積時間が届いたら実行されること。
+TEST(TickFunctionTest, TickIntervalAccumulatesAcrossFrames)
+{
+    SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
+    {
+        auto sys = MakeTaskSystem();
+        TestTickObject obj;
+        obj.GetPrimaryTickFunction()->tickInterval = 1.0f;
+
+        // 0.1 秒ずつ 50 フレーム（合計 5 秒）→ 4 回以上実行される
+        for (int i = 1; i <= 50; ++i)
+        {
+            TickParam param = MakeParam(sys, i * 0.1);
+            obj.GetPrimaryTickFunction()->Execute(param);
+        }
+
+        EXPECT_GE(obj.tickCount, 4);
+    }
+}
+
 TEST(TickFunctionTest, ReparentingDependency)
 {
     SLUG_MEMORY_LEACK_CHECK_SCOPE(Debug, Default)
