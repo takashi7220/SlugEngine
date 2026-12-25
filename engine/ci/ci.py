@@ -60,7 +60,7 @@ def run_logged(command, log_name):
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     log_path = OUTPUT_DIR / log_name
     # MSBuild とコンパイラの出力を英語にそろえ、エラーを読み取れるようにする
-    # MSBuild のプロセスを使い回さない。同じPCのほかのランナーと共有すると、相手のジョブの終了で止められる
+    # MSBuild のプロセスを使い回さない。同じPCで動くAI用と CI 用のランナーが共有すると、片方のジョブの終了で止められる
     env = dict(os.environ, VSLANG="1033", DOTNET_CLI_UI_LANGUAGE="en", MSBUILDDISABLENODEREUSE="1")
     result = subprocess.run(command, cwd=ENGINE_DIR, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
@@ -148,7 +148,7 @@ def is_test(name):
 
 
 def make_test_environment(run_dir, report, test_filter):
-    # 一時フォルダを分け、同じPCで並列に動くほかのランナーのテストと、ファイルを取り合わないようにする
+    # 一時フォルダを分け、同じPCで同時に動くAI用と CI 用のランナーのテストが、ファイルを取り合わないようにする
     temp = str(run_dir / ".tmp")
     # Main.cpp が引数を GoogleTest に渡さないテストがあるため、環境変数で指定する
     env = dict(os.environ, GTEST_OUTPUT="xml:" + str(report), TEMP=temp, TMP=temp)
