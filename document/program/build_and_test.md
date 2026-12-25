@@ -62,4 +62,9 @@
    - 対象は `googletest`、`google_benchmark`、`glm`、`mimalloc`
    - それぞれ `git submodule update --init engine/thirdparty/<名前>/source` の後に、`engine\thirdparty\<名前>\Install.bat` を実行する
    - サブモジュールのコミットを変えたときは、もう一度ビルドする
-3. リポジトリの変数 `SLUG_CI_ENABLED` を `true` にする（それまでは実行されない）
+3. 並列に動かすときは、ランナーを増やす（[ADR 0032](../adr/0032-parallel-ai-work.md)）。1台のランナーは、同時に1つのジョブだけを実行する
+   - `C:\github\actions-runner-2` のように別のフォルダに置き、別の名前で登録する。ラベルは同じ `slug-engine` にする
+   - ランナーごとに、2 の手順を行う
+   - 台数は、CPU とメモリに合わせて決める。ビルドが重なると、それぞれの時間が延びる
+   - 夜間のビルド時間の記録（`build_times.csv`）は、実行したランナーの作業フォルダに残る
+4. リポジトリの変数 `SLUG_CI_ENABLED` を `true` にする（それまでは実行されない）

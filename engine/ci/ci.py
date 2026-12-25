@@ -60,7 +60,8 @@ def run_logged(command, log_name):
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     log_path = OUTPUT_DIR / log_name
     # MSBuild とコンパイラの出力を英語にそろえ、エラーを読み取れるようにする
-    env = dict(os.environ, VSLANG="1033", DOTNET_CLI_UI_LANGUAGE="en")
+    # MSBuild のプロセスを使い回さない。同じPCのほかのランナーと共有すると、相手のジョブの終了で止められる
+    env = dict(os.environ, VSLANG="1033", DOTNET_CLI_UI_LANGUAGE="en", MSBUILDDISABLENODEREUSE="1")
     result = subprocess.run(command, cwd=ENGINE_DIR, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
         log = result.stdout.decode("utf-8")
@@ -146,15 +147,22 @@ def is_test(name):
     return name.endswith(("_unit", "_integration", "_smoke_test"))
 
 
+def make_test_environment(run_dir, report, test_filter):
+    # 一時フォルダを分け、同じPCで並列に動くほかのランナーのテストと、ファイルを取り合わないようにする
+    temp = str(run_dir / ".tmp")
+    # Main.cpp が引数を GoogleTest に渡さないテストがあるため、環境変数で指定する
+    env = dict(os.environ, GTEST_OUTPUT="xml:" + str(report), TEMP=temp, TMP=temp)
+    if test_filter:
+        env["GTEST_FILTER"] = test_filter
+    return env
+
+
 def run_test(name, config, test_filter):
     run_dir = OUTPUT_DIR / "run" / name
     (run_dir / ".tmp").mkdir(parents=True, exist_ok=True)
     report = run_dir / "report.xml"
     report.unlink(missing_ok=True)
-    # Main.cpp が引数を GoogleTest に渡さないテストがあるため、環境変数で指定する
-    env = dict(os.environ, GTEST_OUTPUT="xml:" + str(report))
-    if test_filter:
-        env["GTEST_FILTER"] = test_filter
+    env = make_test_environment(run_dir, report, test_filter)
     log_path = run_dir / "output.log"
     label = "テスト %s（%s）" % (name, config)
     with open(log_path, "wb") as log:

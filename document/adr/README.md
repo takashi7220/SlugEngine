@@ -112,3 +112,4 @@ superseded_by: "0020"      # 置換のときだけ書く
 | [0029](0029-measure-ai-work.md) | AIの精度を、評価タスクセットと手動の記録で測る | operation | ai, harness | accepted |
 | [0030](0030-ai-from-github-comments.md) | GitHub のコメントからAIに作業を頼めるようにする | technology | ai, harness, ci, autonomy | accepted |
 | [0031](0031-auto-merge-simple-bug-fixes.md) | 条件を満たす不具合の修正だけを、自動で取り込む | technology | ai, harness, ci, autonomy | accepted |
+| [0032](0032-parallel-ai-work.md) | GitHub から頼んだAIの作業を、ランナーを増やして並列に行う | technology | ai, harness, ci, performance | proposed |

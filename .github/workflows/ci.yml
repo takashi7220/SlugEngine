@@ -64,6 +64,10 @@ jobs:
     # ビルドとテストをするジョブに、書き込みの権限を渡さないため分ける
     needs: [pull-request, report]
     if: always() && inputs.merge && vars.SLUG_AI_ENABLED == 'true'
+    # 並列に作業したAIの変更を、1つずつ取り込む。同時に取り込むと、合わせた状態を確かめられない（ADR 0032）
+    concurrency:
+      group: merge
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

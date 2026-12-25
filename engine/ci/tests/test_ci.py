@@ -97,6 +97,14 @@ class GuardTest(unittest.TestCase):
             self.assertIsNone(guard.confirm_command(command), command)
 
 
+class TestEnvironmentTest(unittest.TestCase):
+    def test_temp_folder_is_inside_run_folder(self):
+        run_dir = ci.OUTPUT_DIR / "run" / "core_unit"
+        env = ci.make_test_environment(run_dir, run_dir / "report.xml", "Tick*")
+        self.assertEqual({env["TEMP"], env["TMP"]}, {str(run_dir / ".tmp")})
+        self.assertEqual(env["GTEST_FILTER"], "Tick*")
+
+
 class ErrorSummaryTest(unittest.TestCase):
     def test_summary(self):
         source = str(REPO_DIR / "engine" / "libs" / "a.cpp")

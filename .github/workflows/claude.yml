@@ -15,7 +15,8 @@ on:
 permissions: {}
 
 jobs:
-  claude:
+  target:
+    # 作業ブランチを先に調べる。別のブランチの依頼は並列に、同じブランチの依頼は順番に実行するため（ADR 0032）
     # 公開リポジトリのため、所有者が書いたコメントと付けたラベル、所有者が作った issue・プルリクエストだけを対象にする
     if: >-
       vars.SLUG_AI_ENABLED == 'true' &&
@@ -26,6 +27,31 @@ jobs:
        (github.event_name != 'issues' &&
         contains(github.event.comment.body, '@claude') &&
         github.event.comment.user.login == github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      branch: ${{ steps.branch.outputs.branch }}
+    steps:
+      - id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          IS_PULL_REQUEST: ${{ (github.event.pull_request || github.event.issue.pull_request) && 'true' || 'false' }}
+        run: |
+          branch="claude/issue-$NUMBER"
+          if [ "$IS_PULL_REQUEST" = true ]; then
+            branch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .head.ref)
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+  claude:
+    # 同時に動く数は、登録したランナーの台数で決まる
+    needs: target
+    concurrency:
+      group: claude-${{ needs.target.outputs.branch }}
+      queue: max # 既定では、待っている依頼が1つしか残らず、古いものが取り消される
     runs-on: [self-hosted, Windows, slug-engine]
     timeout-minutes: 240
     permissions:
